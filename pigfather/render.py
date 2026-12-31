@@ -204,7 +204,7 @@ class Renderer:
             self.room10(w)
         elif r == 11:
             self.home(w)
-            self.text("Created by: Casper Lindeman", 200, 105 + (0 if self.classic else 6 * math.sin(self.t / 25)), self.big, (255, 225, 170))
+            self.text("Created by: Casper Lindeman", W / 2, 105 + (0 if self.classic else 6 * math.sin(self.t / 25)), self.big, (255, 225, 170), centre=True)
         elif r == 17:
             self.blit("bg6", 0, 0)
             self.heaven()
