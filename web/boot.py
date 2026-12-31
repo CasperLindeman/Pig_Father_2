@@ -20,7 +20,7 @@ def key(code, down):
 
 def blur():
     pg.pressed.clear()
-    if app.scene == "play" and not app.w.finished:
+    if app.scene == "play":
         app.scene = "pause"
 
 

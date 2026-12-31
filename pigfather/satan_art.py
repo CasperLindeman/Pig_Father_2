@@ -81,7 +81,7 @@ def draw_satan(win, e):
                                     r(win, (0, 0, 200), (e.x + 120, e.y + 100, 5, 10))
                                     r(win, (0, 0, 200), (e.x + 120, e.y + 115, 5, 10))
                                     r(win, (0, 0, 200), (e.x + 120, e.y + 130, 5, 10))
-    if e.health1 > 0 or e.health2 > 0:
+    if (e.health1 > 0 or e.health2 > 0) and not e.bare:
         r(win, (100, 100, 100), (e.x, e.y, 200, 25))
         r(win, (140, 140, 140), (e.x + 93, e.y - 10, 16, 10))
         r(win, (70, 70, 70), (e.x, e.y - 5, 5, 5))

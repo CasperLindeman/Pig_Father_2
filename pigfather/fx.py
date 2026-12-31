@@ -76,7 +76,7 @@ class Fx:
                 for _ in range(4):
                     b(x + random.uniform(-80, 80), y + random.uniform(0, 100), BLOOD + FIRE, 60, 12, 4, size=16, life=90)
                 self.shake = 30
-            elif name in ("pickup", "solved", "heal"):
+            elif name in ("pickup", "solved", "heal", "free"):
                 b(x, y, GOLD, 40, 6, 1, grav=.05, life=50)
             elif name == "torch":
                 b(world.man.x, world.man.y, FIRE, 16, 4, 2, grav=-.05)
@@ -85,6 +85,8 @@ class Fx:
             elif name == "devil":
                 b(x, y, FIRE + BLOOD, 120, 11, 2, size=12, life=70)
                 self.shake = 20
+            elif name == "costume":
+                b(x, y, [(185, 15, 25), (255, 150, 255), (240, 220, 190)], 24, 5, 1, life=24)
             elif name == "charge":
                 b(x, y, DUST, 12, 4)
             elif name == "room":
@@ -102,7 +104,7 @@ class Fx:
         m = world.man
         self.trail = ([(m.x, m.y)] + self.trail)[:6] if m.charge else self.trail[:-1]
         r, rnd = world.room, random.random
-        if r in (12, 13, 14) and rnd() < .4:        # glør
+        if r in (12, 13, 14, 16) and rnd() < .3:        # glør
             self.p.burst(random.uniform(0, 1200), 740, FIRE, 1, 1, 3, grav=-.01, size=5, life=120)
         elif r == 11 and rnd() < .5:
             self.p.burst(random.uniform(0, 1200), random.uniform(0, 750), GOLD, 1, .5, grav=0, size=4, life=60)

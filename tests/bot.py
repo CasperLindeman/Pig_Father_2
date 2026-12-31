@@ -1,5 +1,5 @@
 """En bot som spiller gjennom hele spillet. Gir en liste med taster som kan spilles av igjen."""
-from pigfather.world import World, Input, W, H, L5, L7
+from pigfather.world import World, Input, W, H, L5, L7, DOORS, BELTS15
 
 
 class Bot:
@@ -100,6 +100,13 @@ class Bot:
         x = e.x + 80 if above else 110      # opp med heisen til venstre, så ned på hodet
         return dict(left=m.x > x + 5, right=m.x < x - 5, jump=not above)
 
+    def photo(self):
+        """Fra hylla i rom 7 (med glorie) til bildet og tilbake."""
+        w, m = self.w, self.w.man
+        self.go(lambda w: w.room == 11, -1, lambda w: m.x < 60)
+        self.go(lambda w: w.photo, -1)
+        self.go(lambda w: w.room == 7, 1)
+
     def satan(self):
         """Ikke noe pen kamp: helsen fylles på hele tiden."""
         w, m, e = self.w, self.w.man, self.w.satan
@@ -112,27 +119,67 @@ class Bot:
         self.until(lambda w: e.health3 <= 0, self.stomp, 9000)
         self.god = False
         m.hit, m.health = False, 5
+
+    def crown(self):
+        """Vent til slakteren har tatt faren din, ta kronen og følg etter."""
+        w, m = self.w, self.w.man
+        self.until(lambda w: w.abducted, lambda w: dict(right=m.x < 700, left=m.x > 720), 3000)
+        self.go(lambda w: m.can_charge, 1)
         self.go(lambda w: w.room == 12, 1)
+        self.until(lambda w: not w.cracked[12], lambda w: dict(right=True, charge=m.x > 100))
+
+    def door(self, room, play):
+        w, m = self.w, self.w.man
+        self.goto(DOORS[room] + 26)
+        self.until(lambda w: w.room == room, lambda w: dict(use=m.grounded))
+        self.until(lambda w: room in w.done, play, 4000)
+        self.go(lambda w: w.room == 12, 1)
+
+    def slaughterhouse(self, order=(13, 15, 16)):
+        w, m = self.w, self.w.man
+        c1, c2 = w.crushers
+        phase = lambda c: (w.age + c.phase) % 150
+        up = lambda c: 118 < phase(c) or phase(c) < 40      # oppe lenge nok til å gå under
+
+        def grinder(w):
+            for c in (c1, c2):
+                if c.x - 60 < m.x <= c.x - m.w + 2 and not up(c):
+                    return {}
+            edge = any(a - 32 < m.x < a for a in (240, 560, 880))
+            return dict(right=True, charge=edge)
+
+        def belts(w):
+            near = any(0 < c.x - m.x < 150 for c in w.crates)
+            on = any(x - 30 < m.x < x + n for x, n in BELTS15)
+            return dict(right=True, charge=on, jump=near and m.charge_cd > 0)
+
+        # (hvor du skal, og hvilken vei du skal storme)
+        plan = [(150, 522.5, 1), (440, 432.5, 0), (680, 342.5, 1), (1000, 252.5, 0), (850, 162.5, -1)]
+        at = [0]
+
+        def pigsty(w):
+            i = min(at[0], 4)
+            x, y, charge = plan[i]
+            there = m.grounded and abs(m.y - y) < 1
+            if there and abs(m.x - x) < 12 or (charge and there and m.charge):
+                if not charge or len(w.cracked[16]) <= {0: 2, 2: 1, 4: 0}[i]:
+                    at[0] += 1
+                    return {}
+                return dict(left=charge < 0, right=charge > 0, charge=m.facing == charge)
+            if m.charge:
+                return {}
+            # stå på kanten først, så rett opp og inn
+            edge = {1: 340, 2: 548, 3: 860, 4: 975}.get(i)
+            if edge and m.y > y + 60 and m.grounded and abs(m.x - edge) > 6:
+                return dict(left=m.x > edge, right=m.x < edge)
+            return dict(left=m.x > x + 5, right=m.x < x - 5, jump=m.y > y + 1)
+
+        for r in order:
+            self.door(r, {13: grinder, 15: belts, 16: pigsty}[r])
+        self.go(lambda w: w.room == 14, 1)
 
     def finale(self):
         w, m, b = self.w, self.w.man, self.w.butcher
-        self.go(lambda w: m.can_charge, 1)
-        self.until(lambda w: w.room == 13, lambda w: dict(right=True, charge=m.x > 800))
-        c1, c2 = w.crushers
-        phase = lambda c: (w.age + c.phase) % 150
-
-        def corridor(w):
-            if m.x < 480:
-                return dict(right=True, jump=215 < m.x)
-            if m.x < 585 and w.cracked[13][0].x < 600:
-                return dict(right=True, charge=True)
-            for c, stop in ((c1, 575), (c2, 925)):
-                if stop - 10 < m.x <= stop and not 95 < phase(c) + 20 < 200:
-                    pass
-                if stop - 15 < m.x < c.x - m.w + 2 and not (125 < phase(c) or phase(c) < 40):
-                    return {}
-            return dict(right=True, jump=670 < m.x < 860, charge=m.x > 1045)
-        self.until(lambda w: w.room == 14, corridor, 3000)
 
         def fight(w):
             dx = b.x + b.w / 2 - m.x - m.w / 2
@@ -149,3 +196,4 @@ class Bot:
                 return dict(jump=True)
             return dict(left=away < 0, right=away > 0, jump=danger)
         self.until(lambda w: w.finished, fight, 9000)
+        self.go(lambda w: w.ending, 1)

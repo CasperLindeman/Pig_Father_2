@@ -4,7 +4,8 @@ import pygame
 
 SND = Path(__file__).resolve().parent.parent / "assets/snd"
 NAMES = {"wall_break": "smash", "crush": "land", "satan_hit": "wall_hit", "stomp": "oink", "butcher_hit": "smash",
-         "satan_dead": "big_death", "butcher_dead": "big_death", "windup": "oink", "room": "door", "door2": "wrong"}
+         "satan_dead": "big_death", "butcher_dead": "big_death", "windup": "oink", "room": "door", "door2": "solved", "costume": "throw",
+         "free": "oink", "ending": "solved"}
 VOLUME = {"land": .35, "jump": .45, "door": .4, "torch": .8}
 
 
@@ -46,7 +47,11 @@ class Audio:
 def song_for(world):
     r = world.room
     if r == 10:
-        return "satan" if world.satan.health3 > 0 else None
+        return "satan" if world.satan.health3 > 0 and not world.peace else "dark"
+    if world.ending:
+        return "farm" if world.ending == "mercy" else "heaven"
+    if world.night and r < 6:
+        return "dark"
     if r == 14:
         return "heaven" if world.finished else "butcher"
     return {1: "farm", 3: "farm", 4: "farm", 6: "heaven", 9: "heaven", 11: "heaven"}.get(r, "dark")

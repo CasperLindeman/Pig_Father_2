@@ -8,12 +8,28 @@ from pigfather.fx import Fx
 from pigfather.render import Renderer
 from pigfather.world import World, Input, W, H
 
+# tittel og tekst for hver slutt
+ENDINGS = {
+    "runaway": ("RØMLINGEN", ["Du flyr fra alt sammen, gjennom døra helt øverst.",
+                              "Et sted under deg venter noen fortsatt på at du skal komme hjem."]),
+    "hitman": ("GUDS LEIEMORDER", ["Gud gir deg en medalje og klapper deg på hodet.",
+                                   "Han kjente deg igjen. Du kjente aldri ham.", "Hva var det han sa om et bilde?"]),
+    "standard": ("SATAN ER DØD", ["Du slo Satan og slakteren, og fikk en krone på kjøpet.",
+                                  "Ingen vet hvem han var. Ikke du heller."]),
+    "patricide": ("FADERMORDEREN", ["Du visste hvem han var. Han døde i den tro at du var en djevel.",
+                                    "Kanskje er det en vei tilbake for ham, bak døra helt øverst."]),
+    "mercy": ("HJEM", ["Slakteriet er tomt, og pappa er med deg opp.",
+                       "Du kan ta av deg glorien nå. Du er bare en gris, og det holder."]),
+    "home": ("PIG FATHER", ["Du har bildet i hånda og kronen hans på hodet.",
+                            "Et sted bak døra går faren din rundt i en labyrint. Hent ham hjem.", "Fortsettes i del 2."]),
+}
+
 
 def read_keys():
     k = pygame.key.get_pressed()
     return Input(left=k[pygame.K_a] or k[pygame.K_LEFT], right=k[pygame.K_d] or k[pygame.K_RIGHT],
                  jump=k[pygame.K_w] or k[pygame.K_UP], shoot=k[pygame.K_SPACE], use=k[pygame.K_e],
-                 charge=k[pygame.K_LSHIFT] or k[pygame.K_RSHIFT])
+                 charge=k[pygame.K_LSHIFT] or k[pygame.K_RSHIFT], costume=k[pygame.K_q])
 
 
 class App:
@@ -29,13 +45,14 @@ class App:
 
     def new_game(self):
         self.w, self.fx, self.scene = World(), Fx(), "play"
+        self.tapped = False
         self.checkpoint = copy.deepcopy(self.w)
 
     def retry(self):
         """Tilbake til da du kom inn i rommet, med fullt liv. Klokka fortsetter."""
-        ticks, deaths = self.w.ticks, self.w.deaths + 1
+        ticks, total, deaths = self.w.ticks, self.w.total, self.w.deaths + 1
         self.w = copy.deepcopy(self.checkpoint)
-        self.w.ticks, self.w.deaths = ticks, deaths
+        self.w.ticks, self.w.total, self.w.deaths = ticks, total, deaths
         m = self.w.man
         m.health, m.hit, m.cooldown, m.bounce = 5, False, 0, False
         self.w.bullets.clear()
@@ -58,6 +75,11 @@ class App:
                 self.retry()
             elif k == pygame.K_ESCAPE:
                 self.scene = "menu"
+        elif self.scene == "ending":
+            if k == pygame.K_RETURN and self.more():
+                self.w.ending, self.scene = "", "play"
+            elif k in (pygame.K_RETURN, pygame.K_ESCAPE):
+                self.scene = "menu"
         elif self.scene == "pause":
             if k == pygame.K_ESCAPE:
                 self.scene = "play"
@@ -65,13 +87,19 @@ class App:
                 self.scene = "menu"
         elif k == pygame.K_ESCAPE:
             self.scene = "pause"
-        elif k == pygame.K_RETURN and self.w.finished:
-            self.scene = "menu"
+        elif k == pygame.K_q:
+            self.tapped = True              # også trykk som er kortere enn ett bilde
         return True
+
+    def more(self):
+        """Etter disse sluttene kan du gå videre og finne resten av sannheten."""
+        return self.w.ending in ("hitman", "standard", "patricide")
 
     def update(self, inp):
         w = self.w
         if self.scene == "play":
+            inp.costume = inp.costume or self.tapped
+            self.tapped = False
             w.step(inp)
             for name, _, _ in w.events:
                 self.audio.play(name)
@@ -80,6 +108,10 @@ class App:
                 elif name == "satan_dead":
                     records.save(w.seconds, w.deaths)
                     self.best = records.load()
+                elif name == "ending":
+                    records.save_ending(w.ending, w.total // 60)
+                    self.best = records.load()
+                    self.scene = "ending"
                 elif name == "dead":
                     self.scene = "dead"
             self.fx.handle(w.events, w)
@@ -93,6 +125,10 @@ class App:
         r = self.r
         if self.scene == "menu":
             self.draw_menu()
+            return
+        if self.scene == "ending":
+            r.t = self.fx.t
+            r.ending(self.screen, self.w.ending, *ENDINGS[self.w.ending], self.w.total // 60, self.more())
             return
         r.draw(self.screen, self.w, self.fx)
         if self.scene in ("pause", "dead"):
@@ -123,8 +159,12 @@ class App:
         if t % 60 < 42:
             self.line("ENTER to play", 330)
         self.line("A D  move     W  jump     SPACE  shoot     E  use     SHIFT  charge", 450, r.small)
-        self.line("ESC  pause     M  sound     F1  2019 graphics     F11  fullscreen", 490, r.small)
+        self.line("Q  costume     ESC  pause     M  sound     F1  2019 graphics     F11  fullscreen", 490, r.small)
         mine = self.best.get("satan")
+        found = self.best.get("endings", {})
+        self.line(f"Endings  {len(found)} / {len(ENDINGS)}", 610, r.small)
+        self.line("     ".join(f"{t.capitalize()} {found[n]} s" if n in found else "? ? ?" for n, (t, _) in ENDINGS.items()),
+                  650, r.small, (220, 190, 230))
         self.line(f"Killing Satan:  {records.RECORD_2019} s in 2019     {f'{mine} s now' if mine else 'no record here yet'}", 570, r.small, (255, 220, 120))
 
     def run(self):

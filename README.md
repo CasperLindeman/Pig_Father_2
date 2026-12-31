@@ -15,15 +15,27 @@ Har du vanlig `pygame` installert, kjør `pip uninstall pygame` først. De to pa
 | W | hopp (hold inne for å hoppe på nytt i lufta) |
 | SPACE | skyt |
 | E | bruk |
-| SHIFT | storm, når du har lært det |
+| SHIFT | storm, når du har kronen |
+| Q | drakt av og på, når du har funnet den |
 | ESC, M, F1, F11 | pause, lyd, 2019-grafikk, fullskjerm |
 
 ## Oppbygging
 
-- `pigfather/world.py`: all spillogikk, uten pygame. Rom 1–11 følger fysikken fra 2019, rom 12–14 er nye.
+- `pigfather/world.py`: all spillogikk, uten pygame. Rom 1–11 følger fysikken fra 2019, rom 12–16 er slakteriet.
 - `pigfather/render.py`, `fx.py`, `audio.py`: tegning, effekter og lyd. De leser `World`, men endrer den ikke.
 - `pigfather/app.py`: vindu, meny, omstart og rekorder.
 - `tools/make_sounds.py`: lager alle lyder og all musikk fra bunnen av (krever ffmpeg).
+
+## Historien (avslører alt)
+
+To ting avgjør møtet med Satan: om du har djeveldrakta på, og om du har funnet familiebildet i det hemmelige rommet.
+
+| | Uten bildet | Med bildet |
+|---|---|---|
+| Uten drakt | `hitman`: han kjenner deg igjen, du ikke ham | `mercy`: gjenforening |
+| Med drakt | `standard`: ingen kjenner noen | `patricide`, eller ta av drakta midt i kampen for `mercy` |
+
+I tillegg finnes `runaway` (døra øverst i rom 4 før du har møtt Satan) og `home` (samme dør etterpå, med bildet).
 
 ## Tester
 
@@ -37,8 +49,9 @@ sammenligner posisjon, rom, liv og boss. En bot spiller også gjennom hele spill
 - Et skudd kunne stå stille i ett bilde når et annet traff, eller krasje spillet. Det er rettet.
 - Å skyte før du hadde gått, krasjet spillet. Det er rettet.
 - Når du dør, kan du prøve rommet på nytt. Klokka fortsetter, og bare runder uten å dø teller som rekord.
-- Døra til del 2 (øverst til høyre i rom 4) viser en melding. Del 2 er ikke overført ennå.
-- Veggen til høyre i Satans rom forsvinner når han er død.
+- Døra til del 2 (øverst til høyre i rom 4) gir en slutt. Selve del 2 er ikke overført ennå.
+- Når møtet med Satan er over, slår slakteren seg gjennom veggen og tar ham med seg.
+- Andre gang du er hos Gud, blir du til du trykker E. Første gang er tiden som i 2019.
 
 ## Nettversjon
 

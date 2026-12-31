@@ -7,7 +7,7 @@ os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame
 from pigfather import records
-from pigfather.app import App
+from pigfather.app import App, ENDINGS
 from pigfather.world import Input
 
 
@@ -33,7 +33,7 @@ class AppTest(unittest.TestCase):
         a.new_game()
         for classic in (False, True):
             a.r.classic = classic
-            for room in range(1, 15):
+            for room in range(1, 17):
                 a.w.room, a.w.door2, a.w.code = room, 9, 5
                 a.fx.handle([("smash", 100, 100)], a.w)
                 a.fx.step(a.w)
@@ -42,6 +42,29 @@ class AppTest(unittest.TestCase):
                 a.w.butcher.state = state
                 a.w.finished = state == "dead"
                 a.draw()
+
+    def test_draws_every_ending(self):
+        a = self.app
+        a.new_game()
+        for name in ENDINGS:
+            a.w.ending, a.scene = name, "ending"
+            a.draw()
+        a.w.ending = "hitman"
+        a.key(pygame.K_RETURN)
+        self.assertEqual(a.scene, "play")
+        a.w.ending, a.scene = "mercy", "ending"
+        a.key(pygame.K_RETURN)
+        self.assertEqual(a.scene, "menu")
+        a.draw()
+
+    def test_short_tap_on_costume_counts_once(self):
+        a = self.app
+        a.new_game()
+        a.w.costume = True
+        a.key(pygame.K_q)
+        for held in (True, True, False, False):
+            a.update(Input(costume=held))
+        self.assertTrue(a.w.man.devil)
 
     def test_records(self):
         records.save(100, 0)

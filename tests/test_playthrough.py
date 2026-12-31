@@ -9,5 +9,7 @@ class Playthrough(unittest.TestCase):
         b.part1()
         self.assertTrue(b.w.man.devil and b.w.man.crown and b.w.man.jump)
         b.satan()
+        b.crown()
+        b.slaughterhouse()
         b.finale()
-        self.assertTrue(b.w.finished)
+        self.assertEqual(b.w.ending, "standard")
