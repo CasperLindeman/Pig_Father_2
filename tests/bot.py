@@ -196,4 +196,21 @@ class Bot:
                 return dict(jump=True)
             return dict(left=away < 0, right=away > 0, jump=danger)
         self.until(lambda w: w.finished, fight, 9000)
-        self.go(lambda w: w.ending, 1)
+        self.go(lambda w: w.ending or w.room == 17, 1)
+
+    def god_fight(self):
+        w, m, g = self.w, self.w.man, self.w.boss
+        way = [1]
+
+        def play(w):
+            if m.x > 1000:
+                way[0] = -1
+            elif m.x < 150:
+                way[0] = 1
+            if g.state == "sit":
+                return dict(shoot=True)
+            if g.state == "foot":
+                dx = g.x - m.x - m.w / 2
+                return dict(left=dx < 0, right=dx > 0, charge=abs(dx) < 220 and (dx > 0) == (m.facing > 0))
+            return dict(left=way[0] < 0, right=way[0] > 0)
+        self.until(lambda w: w.ending, play, 9000)

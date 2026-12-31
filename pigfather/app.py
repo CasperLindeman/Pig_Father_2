@@ -12,16 +12,17 @@ from pigfather.world import World, Input, W, H
 ENDINGS = {
     "runaway": ("RØMLINGEN", ["Du flyr fra alt sammen, gjennom døra helt øverst.",
                               "Et sted under deg venter noen fortsatt på at du skal komme hjem."]),
-    "hitman": ("GUDS LEIEMORDER", ["Gud gir deg en medalje og klapper deg på hodet.",
-                                   "Han kjente deg igjen. Du kjente aldri ham.", "Hva var det han sa om et bilde?"]),
-    "standard": ("SATAN ER DØD", ["Du slo Satan og slakteren, og fikk en krone på kjøpet.",
-                                  "Ingen vet hvem han var. Ikke du heller."]),
-    "patricide": ("FADERMORDEREN", ["Du visste hvem han var. Han døde i den tro at du var en djevel.",
-                                    "Kanskje er det en vei tilbake for ham, bak døra helt øverst."]),
-    "mercy": ("HJEM", ["Slakteriet er tomt, og pappa er med deg opp.",
-                       "Du kan ta av deg glorien nå. Du er bare en gris, og det holder."]),
-    "home": ("PIG FATHER", ["Du har bildet i hånda og kronen hans på hodet.",
-                            "Et sted bak døra går faren din rundt i en labyrint. Hent ham hjem.", "Fortsettes i del 2."]),
+    "hitman": ("GUDS LEIEMORDER", ["Gud gir deg en medalje. Så spiser han frokost.",
+                                   "Den døde kjente deg igjen. Hva var det med det bildet?"]),
+    "standard": ("SATAN ER DØD", ["Satan er død, og slakteren også.",
+                                  "Men hvem var det egentlig som bestilte alt kjøttet?"]),
+    "patricide": ("FADERMORDEREN", ["Du visste hvem han var. Han visste ikke hvem du var.",
+                                    "Kanskje finnes det en vei tilbake for ham, bak døra helt øverst."]),
+    "mercy": ("HJEM", ["Pappa er hjemme, og det er nok for deg.",
+                       "I morgen får en annen gris glorie."]),
+    "home": ("LABYRINTEN", ["Et sted bak døra går faren din rundt og leter etter deg.", "Fortsettes i del 2."]),
+    "father": ("PIG FATHER", ["Gud falt gjennom sitt eget hull, rett ned i kvernen.",
+                              "Nå er himmelen åpen for alle griser."]),
 }
 
 
@@ -163,9 +164,10 @@ class App:
         mine = self.best.get("satan")
         found = self.best.get("endings", {})
         self.line(f"Endings  {len(found)} / {len(ENDINGS)}", 610, r.small)
-        self.line("     ".join(f"{t.capitalize()} {found[n]} s" if n in found else "? ? ?" for n, (t, _) in ENDINGS.items()),
-                  650, r.small, (220, 190, 230))
         self.line(f"Killing Satan:  {records.RECORD_2019} s in 2019     {f'{mine} s now' if mine else 'no record here yet'}", 570, r.small, (255, 220, 120))
+        names = [f"{t.capitalize()} {found[n]} s" if n in found else "? ? ?" for n, (t, _) in ENDINGS.items()]
+        for i, part in enumerate((names[:4], names[4:])):
+            self.line("      ".join(part), 645 + 34 * i, r.small, (220, 190, 230))
 
     def run(self):
         clock, running = pygame.time.Clock(), True

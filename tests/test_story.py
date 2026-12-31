@@ -38,8 +38,43 @@ class Story(unittest.TestCase):
         b.do()
         self.assertTrue(b.w.peace)
         health = b.w.satan.health3
-        self.assertEqual(self.to_ending(b), "mercy")
+        self.assertEqual(self.to_ending(b), "")
         self.assertEqual(b.w.satan.health3, health)
+        self.assertEqual(b.w.room, 17)
+        home = copy.deepcopy(b)
+        for _ in range(300):
+            home.do()                       # Gud begynner ikke av seg selv
+        home.goto(1050)
+        home.do(use=True)
+        self.assertEqual(home.w.ending, "mercy")
+        b.god_fight()
+        self.assertEqual(b.w.ending, "father")
+
+    def test_charge_gives_no_height(self):
+        def top(charge):
+            w = World(room=9)
+            m = w.man
+            m.x, m.y, m.jump, m.can_charge = 300, 662.5, True, True
+            best = 999
+            for i in range(400):
+                w.step(Input(jump=True, right=i < 60, charge=charge and i % 25 > 10))
+                w.man.x = min(w.man.x, 1000)
+                best = min(best, m.y)
+            return best
+        self.assertEqual(top(True), top(False))
+
+    def test_secret_room_moves_normally_and_hides_a_sheep(self):
+        b = Bot()
+        w, m = b.w, b.w.man
+        w.room, m.x, m.y, m.jump = 11, 1100, 300, True
+        for _ in range(100):
+            b.do()
+        self.assertTrue(m.grounded)
+        b.goto(740)
+        b.until(lambda w: m.y < 340, lambda w: dict(jump=m.y > 600))
+        b.goto(900)
+        self.assertTrue(w.sheep and w.costume)
+        b.go(lambda w: w.photo, -1)
 
     def test_take_off_costume_in_the_fight(self):
         b = arena(True, True)

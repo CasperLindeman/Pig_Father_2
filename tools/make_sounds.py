@@ -148,6 +148,17 @@ def music():
          "D2 D2 D3 D2 D2 C3 D2 A2 D2 D2 D3 D2 F2 F2 G2 G#2",
          "k.shk.shkkshk.ss", "square", .3)
 
+    song("god", 156,
+         "C5 - G4 C5 E5 - D5 C5 A4 - F4 A4 C5 - B4 A4 G4 - E4 G4 B4 - D5 B4 C5 - E5 G5 F5 E5 D5 B4 "
+         "C5 - G4 C5 E5 - G5 E5 F5 - A5 F5 E5 D5 C5 D5 G#4 - B4 D5 F5 - E5 D5 C5 D5 E5 G5 C5 - . .",
+         "C2 C3 C2 G2 C2 C3 E2 G2 F2 F3 F2 A2 F2 F3 G2 A2 G2 G3 G2 B2 G2 G3 D2 G2 C2 C3 E2 G2 G2 G3 B2 G2",
+         "k.shkkshk.shk.ss", "square", .3)
+    song("home", 76,
+         "E4 - G4 - B4 - A4 G4 E4 - - - D4 - - - C4 - E4 - G4 - F#4 E4 D4 - - - - - . . "
+         "E4 - G4 - B4 - D5 B4 A4 - - - G4 - - - F#4 - A4 - G4 - E4 D4 E4 - - - - - . .",
+         "E2 - B2 - E3 - - - C2 - G2 - C3 - - - A2 - E3 - A3 - - - B2 - F#3 - B3 - - -",
+         "", "tri", .45)
+
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)

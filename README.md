@@ -21,7 +21,7 @@ Har du vanlig `pygame` installert, kjør `pip uninstall pygame` først. De to pa
 
 ## Oppbygging
 
-- `pigfather/world.py`: all spillogikk, uten pygame. Rom 1–11 følger fysikken fra 2019, rom 12–16 er slakteriet.
+- `pigfather/world.py`: all spillogikk, uten pygame. Rom 1–10 følger fysikken fra 2019, rom 11 er bygget om, rom 12–16 er slakteriet og rom 17 er kampen mot Gud.
 - `pigfather/render.py`, `fx.py`, `audio.py`: tegning, effekter og lyd. De leser `World`, men endrer den ikke.
 - `pigfather/app.py`: vindu, meny, omstart og rekorder.
 - `tools/make_sounds.py`: lager alle lyder og all musikk fra bunnen av (krever ffmpeg).
@@ -35,6 +35,10 @@ To ting avgjør møtet med Satan: om du har djeveldrakta på, og om du har funne
 | Uten drakt | `hitman`: han kjenner deg igjen, du ikke ham | `mercy`: gjenforening |
 | Med drakt | `standard`: ingen kjenner noen | `patricide`, eller ta av drakta midt i kampen for `mercy` |
 
+Gud eier slakteriet, og alt kjøttet går opp til ham. Faren din oppdaget det og stilte seg i veien for slakteren,
+så Gud kalte ham Satan. Når han dør eller slipper veggen, kommer slakteren inn. Etter gjenforeningen går heisen til
+Gud: gå hjem gjennom hullet (`mercy`), eller slå til og ta ham sammen (`father`, den ekte slutten).
+
 I tillegg finnes `runaway` (døra øverst i rom 4 før du har møtt Satan) og `home` (samme dør etterpå, med bildet).
 
 ## Tester
@@ -46,6 +50,7 @@ sammenligner posisjon, rom, liv og boss. En bot spiller også gjennom hele spill
 
 ## Bevisste forskjeller fra 2019 i rom 1–11
 
+- Det hemmelige rommet har vanlig tyngdekraft og gulv, så testen mot originalen stopper der.
 - Et skudd kunne stå stille i ett bilde når et annet traff, eller krasje spillet. Det er rettet.
 - Å skyte før du hadde gått, krasjet spillet. Det er rettet.
 - Når du dør, kan du prøve rommet på nytt. Klokka fortsetter, og bare runder uten å dø teller som rekord.

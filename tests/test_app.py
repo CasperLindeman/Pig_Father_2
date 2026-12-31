@@ -33,11 +33,15 @@ class AppTest(unittest.TestCase):
         a.new_game()
         for classic in (False, True):
             a.r.classic = classic
-            for room in range(1, 17):
+            for room in range(1, 18):
                 a.w.room, a.w.door2, a.w.code = room, 9, 5
                 a.fx.handle([("smash", 100, 100)], a.w)
                 a.fx.step(a.w)
                 a.draw()
+            for state in ("sit", "bolts", "aim", "foot", "end"):
+                a.w.room, a.w.boss.state, a.w.boss.y, a.w.boss.bolts = 17, state, 600, [[300, 10], [500, 45]]
+                a.draw()
+            a.w.room = 14
             for state in ("windup", "lunge", "stuck", "dead"):
                 a.w.butcher.state = state
                 a.w.finished = state == "dead"

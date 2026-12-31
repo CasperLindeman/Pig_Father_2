@@ -87,6 +87,9 @@ class Fx:
                 self.shake = 20
             elif name == "costume":
                 b(x, y, [(185, 15, 25), (255, 150, 255), (240, 220, 190)], 24, 5, 1, life=24)
+            elif name == "bolt":
+                b(x, y, [(255, 230, 90), (255, 255, 255)], 30, 9, 2, life=30)
+                self.shake = max(self.shake, 9)
             elif name == "charge":
                 b(x, y, DUST, 12, 4)
             elif name == "room":

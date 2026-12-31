@@ -1,4 +1,4 @@
-"""Rom 1-11 skal oppføre seg som originalen fra 2019."""
+"""Rom 1-10 skal oppføre seg som originalen fra 2019."""
 import json
 import unittest
 from pathlib import Path
@@ -36,6 +36,8 @@ class Original(unittest.TestCase):
                 gold, mine = GOLDEN[s["name"]], run(s)
                 every = s.get("every", 5)
                 for i, g in enumerate(gold[:-1]):
+                    if g[0] == 11:          # det hemmelige rommet er bygget om
+                        break
                     self.assertLess(i * every, len(mine), "stoppet for tidlig")
                     now, prev = mine[i * every], mine[max(0, i * every - 1)]
                     self.assertEqual(now[:4] + now[5:7], g[:4] + g[5:7], f"bilde {i * every}")
