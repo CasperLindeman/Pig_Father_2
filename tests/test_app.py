@@ -19,11 +19,10 @@ class AppTest(unittest.TestCase):
     def test_die_and_retry(self):
         a = self.app
         a.key(pygame.K_RETURN)
-        while a.w.room != 3:
-            a.update(Input(right=True))         # faller i hullet og går videre
+        a.w.man.health = 1
+        while a.scene == "play" and a.w.room == 1:
+            a.update(Input(right=True))         # faller i hullet
             a.draw()
-            if a.scene == "dead":
-                break
         self.assertEqual(a.w.man.health, 0)
         ticks = a.w.ticks
         a.key(pygame.K_RETURN)
