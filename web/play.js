@@ -82,6 +82,21 @@ const DO = {
 };
 
 // -------------------------------------------------------------- oppstart
+// Python vil ha standardbiblioteket som zip. Dette pakker tekstfilene ukomprimert, med fast dato.
+function zip(entries) {
+  const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  const crc = d => { let c = ~0; for (const b of d) c = table[(c ^ b) & 255] ^ (c >>> 8); return ~c >>> 0; };
+  const enc = new TextEncoder(), parts = [], dir = []; let at = 0;
+  const head = (sig, size, fields) => { const v = new DataView(new ArrayBuffer(size)); v.setUint32(0, sig, true); for (const [o, x, b] of fields) b === 2 ? v.setUint16(o, x, true) : v.setUint32(o, x, true); return new Uint8Array(v.buffer); };
+  for (const [name, text] of Object.entries(entries)) {
+    const n = enc.encode(name), d = enc.encode(text), c = crc(d), z = d.length;
+    const local = head(0x04034b50, 30, [[4, 20, 2], [12, 33, 2], [14, c], [18, z], [22, z], [26, n.length, 2]]);
+    dir.push(head(0x02014b50, 46, [[4, 20, 2], [6, 20, 2], [14, 33, 2], [16, c], [20, z], [24, z], [28, n.length, 2], [42, at]]), n);
+    parts.push(local, n, d); at += 30 + n.length + z;
+  }
+  const size = dir.reduce((s, a) => s + a.length, 0), count = dir.length / 2;
+  return new Blob([...parts, ...dir, head(0x06054b50, 22, [[8, count, 2], [10, count, 2], [12, size], [16, at]])]);
+}
 async function start() {
   step("Henter bilder …");
   const font = new FontFace("PigFont", "url(font.ttf)");
@@ -89,8 +104,9 @@ async function start() {
   await Promise.all(files.images.map(async f => {
     const i = new Image(); i.src = "img/" + f; await i.decode(); images[f.split(".")[0]] = i;
   }));
-  step("Starter Python (ca. 12 MB første gang) …");
-  const py = await loadPyodide({ indexURL: new URL("./py/", import.meta.url).href, stdLibURL: new URL("./py/" + files.stdlib, import.meta.url).href });
+  step("Starter Python (ca. 15 MB første gang) …");
+  const stdLibURL = URL.createObjectURL(zip(await (await fetch("py/stdlib.json")).json()));
+  const py = await loadPyodide({ indexURL: new URL("./py/", import.meta.url).href, stdLibURL });
   const m = document.createElement("canvas").getContext("2d");
   py.registerJsModule("host", {
     sizes: JSON.stringify(Object.fromEntries(Object.entries(images).map(([k, i]) => [k, [i.width, i.height]]))),

@@ -39,3 +39,14 @@ sammenligner posisjon, rom, liv og boss. En bot spiller også gjennom hele spill
 - Når du dør, kan du prøve rommet på nytt. Klokka fortsetter, og bare runder uten å dø teller som rekord.
 - Døra til del 2 (øverst til høyre i rom 4) viser en melding. Del 2 er ikke overført ennå.
 - Veggen til høyre i Satans rom forsvinner når han er død.
+
+## Nettversjon
+
+`web/` kjører den samme Python-koden i nettleseren med Pyodide. `web/pygame_web.py` erstatter de delene av pygame
+som spillet bruker, så ny tegnekode må holde seg til dem eller utvide fila.
+
+```
+npm pack pyodide && tar xzf pyodide-*.tgz
+python web/build.py package dist
+python -m http.server -d dist
+```
