@@ -286,7 +286,18 @@ class Renderer:
         for x in range(0, W, 80):
             rect(c, (66, 46, 41), (x, 0, 74, 650))
         self.block(wd.FLOOR, (104, 70, 46))
-        rect(c, (130, 45, 50), (420, 652, 330, 14))         # teppe
+        if w.photo and not w.night:                         # teppet er dratt til side
+            h = wd.HATCH11
+            rect(c, (60, 38, 24), (h.x - 5, 650, h.w + 10, 24))
+            rect(c, (140, 98, 62), (h.x, 654, h.w, 16))
+            for x in (22, 45, 68):
+                rect(c, (95, 64, 40), (h.x + x, 654, 2, 16))
+            rect(c, (200, 200, 205), (h.x + 39, 659, 14, 5))
+            self.glow(h.x + 45, 655, 60 + 6 * math.sin(self.t / 12), (70, 20, 60))
+            rect(c, (130, 45, 50), (610, 640, 62, 24))
+            rect(c, (165, 70, 72), (618, 646, 46, 4))
+        else:
+            rect(c, (130, 45, 50), (420, 652, 330, 14))     # teppe
         # høydemerker
         rect(c, (150, 110, 70), (1045, 380, 26, 270))
         for y in (598, 560):
@@ -928,12 +939,14 @@ class Renderer:
                 if ok:
                     self.text(s, 400, y, self.font, col)
                     y += 45
-        if r == 11 and m.y > 500:
+        if r == 11 and w.at_hatch:
+            self.sign(["E  open the hatch"], 230, self.small)
+        elif r == 11 and m.y > 500:
             for x0, x1, t in wd.NOTES11:
                 if x0 < m.x + m.w / 2 < x1:
                     self.sign([t], 230, self.small)
         elif r == 6 and w.god_wait == 0:
-            self.sign(["E  jump down"], 150, self.small)
+            self.sign(["E  leave"], 150, self.small)
         elif r == 17 and w.boss.state == "sit" and not w.talk:
             self.sign(["SPACE or SHIFT"], 150, self.small)
         elif r == 28 and not w.talk:

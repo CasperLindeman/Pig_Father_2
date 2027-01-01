@@ -88,20 +88,41 @@ class Story(unittest.TestCase):
         w.step(Input(use=True))
         self.assertTrue(m.devil and w.costume)
 
-    def test_photo_then_god_drops_you_without_costume(self):
+    def test_you_leave_god_when_you_want(self):
         b = Bot()
         w, m = b.w, b.w.man
-        w.room, m.x, m.y, m.jump, m.crown, w.photo, w.code, w.god, w.god_wait = 5, 1120, 80, True, True, True, 5, 4, 0
+        w.room, m.x, m.y, m.jump, m.crown, w.code, w.god, w.god_wait = 5, 1120, 80, True, True, 5, 4, 0
         b.go(lambda w: w.room == 6, 1, lambda w: True)
         for _ in range(400):
             b.do()                          # blir ikke kastet ut
         self.assertEqual(w.room, 6)
-        b.do(use=True)                      # virker uansett hvor du står
-        b.until(lambda w: m.y > 600, lambda w: {})
-        b.go(lambda w: w.room == 9, -1)
+        b.goto(1100)
+        b.do(use=True)
+        self.assertEqual(w.room, 4)
+        for _ in range(100):
+            b.do()
+        self.assertLess(m.y, 500)           # tilbake utenfor kirka, ikke nede hos Satan
+
+    def test_hatch_under_the_rug(self):
+        """Bildet viser veien faren din brukte. Ingen drakt trengs."""
+        b = Bot()
+        w, m = b.w, b.w.man
+        w.room, m.x, m.y, m.jump, m.crown = 11, 545, 600, True, True
+        b.do(use=True)
+        self.assertEqual(w.room, 11)        # ikke før du har funnet bildet
+        b.go(lambda w: w.photo, -1)
+        b.goto(530)
+        b.do(use=True)
+        self.assertEqual(w.room, 9)
         b.go(lambda w: w.room == 10, 1)
         b.do()
         self.assertTrue(w.peace)
+
+    def test_hatch_is_closed_at_night(self):
+        w = World(room=11, night=True, photo=True)
+        w.man.x, w.man.y = 530, 612.5
+        w.step(Input(use=True))
+        self.assertEqual(w.room, 11)
 
     def test_photo_in_the_secret_room(self):
         b = Bot()

@@ -198,6 +198,7 @@ LEDGES16 = [Box(120, 560, 260, 20), Box(430, 470, 160, 20), Box(650, 380, 250, 2
 
 # det hemmelige rommet: gjemmestedet til faren din
 BED11 = Box(690, 600, 130, 50)
+HATCH11 = Box(500, 646, 90, 12)          # luka under teppet: veien pappa brukte selv
 SHELF11 = Box(850, 400, 150, 16)
 NOTES11 = [(1010, 1110, "Du, 1 år. Du, 2 år. Så ingenting."),
            (690, 820, "Senga di. Fortsatt redd opp."),
@@ -446,8 +447,10 @@ class World:
                     self.emit("talk")
                 elif self.god == 4:
                     self.say((G, "Satan er der nede. Ta ham, bror!", 100))
-                elif self.god_wait == 0:        # på besøk igjen: Gud slipper deg rett ned til Satan
-                    self.room, m.x, m.y = 4, 600 if self.night else 1130, H * 0.615
+                elif self.god_wait == 0:        # på besøk igjen: du går selv når du vil
+                    self.room, m.x, m.y = 4, 600, H * 0.615
+        if self.room == 11 and inp.use and self.at_hatch:
+            self.room, m.x, m.y, m.is_jump, m.jump_count = 9, 400, 0, False, 10
         if self.room == 7 and inp.use and self.gift_ready and abs(m.x - self.gift7.x) < 50 and m.y < L7:
             self.costume = m.devil = True
             self.emit("devil")
@@ -567,13 +570,18 @@ class World:
         elif r == 6 and self.god_wait == 0:
             self.say((G, "Så du fant bildet. Synd, bror." if self.night and self.photo else
                       "Er han død? Nydelig, bror." if self.night else
-                      "Hva er det du har PÅ deg, bror?" if self.man.devil else "Trenger du skyss ned, bror?", 150))
+                      "Hva er det du har PÅ deg, bror?" if self.man.devil else "Tilbake allerede, bror?", 150))
         elif r == 14 and not self.finished:
             self.say((S if self.fate == "mercy" else L, "Få ham til å løpe i VEGGEN!", 200))
         elif r == 17:
             self.say((G, "Hvem slapp DERE opp hit?", 170))
         elif r == 1 and self.night and self.fate == "mercy":
             self.say((S, "Gud bor over kirka. De andre er bak døra helt øverst.", 330))
+
+    @property
+    def at_hatch(self):
+        m, h = self.man, HATCH11
+        return self.photo and not self.night and m.y > 590 and h.x < m.x + m.w / 2 < h.x + h.w
 
     @property
     def gift_ready(self):
@@ -799,7 +807,7 @@ class World:
             m = self.man
             if m.x > 900 and m.y > 400 and m.crown and not m.devil and not self.night and not self.hinted:
                 self.hinted = True
-                self.say((P, "Bare djevler slipper inn.", 110), (P, "Men Gud vil jo ha meg ned dit ...", 150))
+                self.say((P, "Bare djevler slipper inn.", 110), (P, "Det må finnes en annen vei ned.", 140))
         elif self.room == 10:
             for p in self.movers:
                 p.move()
@@ -809,7 +817,7 @@ class World:
             if not self.photo and m.x < 260:
                 self.photo = True
                 self.emit("pickup")
-                self.say((P, "Pappa?", 170))
+                self.say((P, "Pappa?", 110), *([] if self.night else [(P, "Det står noe bak: «Under teppet.»", 200)]))
             if not self.sheep and Box(900, 350, 50, 50).hits(m):
                 self.sheep = True
                 self.emit("pickup")

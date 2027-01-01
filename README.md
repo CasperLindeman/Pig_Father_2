@@ -34,7 +34,8 @@ kalte ham Satan. Når han dør eller slipper veggen, kommer slakteren inn. Grise
 og har glemt hvem de er.
 
 To ting avgjør møtet med Satan: om du tok på djeveldrakta (glidelåsen er ødelagt, så den sitter fast), og om du har funnet
-familiebildet i det hemmelige rommet. Uten drakt kommer du ned ved å gå tilbake til Gud og trykke E.
+familiebildet i det hemmelige rommet. Bildet viser også veien faren din brukte selv:
+luka under teppet, som tar deg ned uten drakt.
 
 | | Uten bildet | Med bildet |
 |---|---|---|
@@ -64,7 +65,7 @@ sammenligner posisjon, rom, liv og boss. En bot spiller også gjennom hele spill
 - Drakta i rom 7 må plukkes opp med E. I 2019 ble du djevel med en gang boksen falt ned.
 - Del 2 fra 2019 er bygget om til Die Welt (`pigfather/welt.py`).
 - Når møtet med Satan er over, slår slakteren seg gjennom veggen og tar ham med seg.
-- Andre gang du er hos Gud, blir du til du trykker E, og da slipper han deg rett ned til Satan. Første gang er tiden som i 2019.
+- Andre gang du er hos Gud, blir du til du trykker E. Første gang er tiden som i 2019.
 
 ## Nettversjon
 
