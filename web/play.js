@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id), files = await (await fetch("game.js
 const screen = $("screen"), surfaces = { 0: screen.getContext("2d") }, images = {};
 const EM = 0.6875;                       // pygame sin standardfont: størrelse 100 er 68.75 px
 const step = t => { $("status").textContent = t; };
-const KEYS = { KeyA: 97, KeyD: 100, KeyW: 119, KeyE: 101, KeyM: 109, KeyQ: 113, KeyR: 114, Space: 32, Enter: 13, NumpadEnter: 13,
+const KEYS = { KeyA: 97, KeyD: 100, KeyS: 115, ArrowDown: 1073741905, KeyW: 119, KeyE: 101, KeyM: 109, KeyQ: 113, KeyR: 114, Space: 32, Enter: 13, NumpadEnter: 13,
   Escape: 27, ArrowLeft: 1073741904, ArrowRight: 1073741903, ArrowUp: 1073741906, ShiftLeft: 1073742049, ShiftRight: 1073742053,
   F1: 1073741882, F11: 1073741892 };
 

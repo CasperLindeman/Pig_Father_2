@@ -5,7 +5,7 @@ import pygame
 SND = Path(__file__).resolve().parent.parent / "assets/snd"
 NAMES = {"wall_break": "smash", "crush": "land", "satan_hit": "wall_hit", "stomp": "oink", "butcher_hit": "smash",
          "satan_dead": "big_death", "butcher_dead": "big_death", "windup": "oink", "room": "door", "door2": "solved", "costume": "throw",
-         "free": "oink", "bolt": "shoot", "sheep": "oink", "ending": "solved"}
+         "free": "oink", "bolt": "shoot", "sheep": "oink", "swing": "throw", "wake": "oink", "ending": "solved"}
 VOLUME = {"land": .35, "jump": .45, "door": .4, "torch": .8}
 
 
@@ -49,9 +49,13 @@ def song_for(world):
     if r == 10:
         return "satan" if world.satan.health3 > 0 and not world.peace else "dark"
     if world.ending:
-        return "farm" if world.ending in ("mercy", "father") else "heaven"
+        return "farm" if world.ending in ("duo", "father") else "heaven"
     if world.night and r < 6:
         return "dark"
+    if r == 29 and world.welt.boss.state in ("walk", "wind", "dash", "dizzy"):
+        return "butcher"
+    if r >= 20:
+        return "welt"
     if r == 17:
         return "heaven" if world.boss.state == "sit" else "god"
     if r == 14:

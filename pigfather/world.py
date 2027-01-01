@@ -3,7 +3,7 @@
 Rom 1-10 er en tro kopi av fysikken i originalen (varriant2.py, 2019), også
 særhetene: holder du W inne, hopper du på nytt i lufta. tests/ sjekker dette mot
 opptak av originalen. Rom 11 er bygget om, rom 12-16 er
-slakteriet og rom 17 er kampen mot Gud.
+slakteriet, rom 17 er kampen mot Gud, og rom 20 + n er rom n i Die Welt (welt.py).
 
 Historien styres av to ting: har du drakta på (man.devil), og har du funnet
 familiebildet (photo). Se _family() for møtet med Satan og ENDINGS for sluttene.
@@ -28,7 +28,7 @@ class Input:
     shoot: bool = False
     use: bool = False
     charge: bool = False
-    costume: bool = False
+    down: bool = False          # bare i Die Welt
 
 
 @dataclass
@@ -204,15 +204,15 @@ NOTES11 = [(1010, 1110, "Du, 1 år. Du, 2 år. Så ingenting."),
            (470, 640, "Alt kjøttet går OPP."),
            (330, 440, "Ettersøkt av Gud.")]
 FLOOR17 = H * 0.8
-LIFT17 = 15                     # heisen dere kom opp med
+LIFT17 = 15                     # varelevering fra slakteriet
 
-ENDINGS = ("runaway", "hitman", "standard", "patricide", "mercy", "home", "father")
+ENDINGS = ("forgotten", "satan", "duo", "father")
 P, S, G, B, L = "pig", "satan", "god", "butcher", "piglet"
 # når du møter Satan, når kronen hans ryker, og når han dør
 MEET = {
     "hitman": [(S, "Vent ... er det DEG?", 130)],
     "standard": [(S, "Ingen kommer forbi meg!", 120)],
-    "patricide": [(P, "Pappa?!", 90), (S, "Hold deg unna, djevel!", 120)],
+    "patricide": [(P, "Pappa! Det er meg!", 100), (S, "Løgn, djevel!", 110)],
 }
 BROKEN = {
     "hitman": [(S, "Du har øynene til moren din.", 170)],
@@ -254,18 +254,23 @@ class World:
         Mover(50, 350, 150, 50, 1, False, 300, 450), Mover(1000, 500, 150, 50, 1, False, -150, 450),
         Mover(300, 350, 150, 50, 1, True, 450, 450), Mover(700, 200, 150, 50, 3, True, 0, 150)])
     # historien
-    costume: bool = False       # har funnet drakta
+    costume: bool = False       # har tatt på drakta. Glidelåsen er ødelagt, så den sitter fast
+    rules_2019: bool = False    # drakta kommer på av seg selv, som i originalen (for testene)
+    hinted: bool = False
     photo: bool = False
-    sheep: bool = False         # fant sauedrakta
+    sheep: bool = False         # fant sauedrakta. Bare pynt: faren din kjenner deg igjen uansett
     met: bool = False
     broken: bool = False
+    torn: bool = False
     peace: bool = False
     fate: str = ""              # hvordan møtet med faren din gikk
     ending: str = ""
     night: bool = False         # tilbake på overflaten etter slakteren
     talk: list = field(default_factory=list)    # [hvem, tekst, bilder igjen]
     total: int = 0              # hele turen i bilder, stopper ikke når Satan dør
-    q_held: bool = False
+    welt: object = None
+    saved: int = 0              # griser med opp fra Die Welt
+    all_saved: bool = False
     # slakteren henter faren din
     dead_t: int = 0
     grab: int = 0
@@ -317,10 +322,9 @@ class World:
         self.age += 1
         self.total += 1
         self._talking()
-        if inp.costume and not self.q_held and self.costume:
-            m.devil = not m.devil
-            self.emit("costume")
-        self.q_held = inp.costume
+        if self.room >= 20:
+            self._in_welt(inp)
+            return
         start_room = self.room
         was_grounded, health, m.grounded = m.grounded, m.health, False
         if self.satan.health3 > 0:
@@ -371,6 +375,36 @@ class World:
         if m.health < 1:
             self.emit("dead")
 
+    # --------------------------------------------------------------- Die Welt
+    def _in_welt(self, inp):
+        before = self.room
+        self.welt.step(inp, self)
+        if self.room >= 20:
+            self.room = 20 + self.welt.room
+        if self.room != before:
+            self.emit("room")
+        if self.man.health < 1:
+            self.emit("dead")
+
+    def enter_welt(self):
+        from pigfather.welt import Welt
+        if not self.welt:
+            self.welt = Welt()
+            self.say((P, "Hallo? Er dere ... griser?", 130))
+        self.welt.me.x, self.welt.me.y = 1080, 382
+        self.welt.trail = []
+        self.room = 20 + self.welt.room
+
+    def leave_welt(self, to):
+        from pigfather.welt import TOTAL
+        m = self.man
+        self.saved, self.all_saved = self.welt.saved, self.welt.saved == TOTAL
+        if to == 17:
+            self.room, m.x, m.y, m.health, m.hit = 17, 160, 540, 5, False
+            self._enter()
+        else:
+            self.room, m.x, m.y = 4, 1050, 100
+
     def _walk(self, inp):
         m = self.man
         if inp.left and m.x > VEL:
@@ -412,10 +446,11 @@ class World:
                     self.emit("talk")
                 elif self.god == 4:
                     self.say((G, "Satan er der nede. Ta ham, bror!", 100))
-                elif self.god_wait == 0:        # på besøk igjen: du bestemmer selv når du går
-                    self.room, m.y = 4, H * 0.615
-        if self.room == 17 and inp.use and self.boss.state == "sit" and m.x < LIFT17 + 90 and m.y > 500:
-            self._end("mercy")          # ta heisen hjem og la ham være
+                elif self.god_wait == 0:        # på besøk igjen: Gud slipper deg rett ned til Satan
+                    self.room, m.x, m.y = 4, 600 if self.night else 1130, H * 0.615
+        if self.room == 7 and inp.use and self.gift_ready and abs(m.x - self.gift7.x) < 50 and m.y < L7:
+            self.costume = m.devil = True
+            self.emit("devil")
         if self.room == 12 and inp.use and m.y > 590:
             for room, x in DOORS.items():
                 if x - 10 < m.x < x + 90 - m.w + 10:
@@ -464,10 +499,15 @@ class World:
                 else:
                     self.door2 = 180
                     self.emit("door2")
-                    self._end("home" if self.night else "runaway")
+                    if self.night:
+                        self.enter_welt()
+                    else:
+                        self._end("forgotten")
         elif r == 5:
             if m.x > W * 0.9875 - m.w and m.y < H * 0.15:
                 self.room, m.x, m.y = 6, W * 0.5, H * 0.7
+                if self.night and self.fate == "mercy":
+                    self.room, m.x, m.y, m.health = 17, 160, 540, 5
         elif r == 6:
             if self.god > 3 and self.god_wait > 0:
                 self.god_wait -= 1
@@ -505,12 +545,11 @@ class World:
                 self.room, m.x, m.y = 14, 50, 600
         elif r in DOORS and (m.x < 12 or m.x > 1150):
             self.room, m.x, m.y = 12, DOORS[r] + 26, 600
-        elif r == 14 and self.finished and m.x > 1090 and self.fate == "mercy":
-            self.room, m.x, m.y, m.health, m.charge = 17, 160, 540, 5, 0
         elif r == 14 and self.finished and m.x > 1090:
             self.room, m.x, m.y = 1, 600, H * 0.815
-            self.night = True
-            self._end(self.fate)
+            self.night, m.charge = True, 0
+            if self.fate != "mercy":
+                self._end("satan")
 
     def _end(self, name):
         self.ending = name
@@ -528,11 +567,18 @@ class World:
         elif r == 6 and self.god_wait == 0:
             self.say((G, "Så du fant bildet. Synd, bror." if self.night and self.photo else
                       "Er han død? Nydelig, bror." if self.night else
-                      "Hva er det du har PÅ deg, bror?" if self.man.devil else "Tilbake allerede, bror?", 150))
+                      "Hva er det du har PÅ deg, bror?" if self.man.devil else "Trenger du skyss ned, bror?", 150))
         elif r == 14 and not self.finished:
             self.say((S if self.fate == "mercy" else L, "Få ham til å løpe i VEGGEN!", 200))
         elif r == 17:
-            self.say((G, "Behold glorien og gå hjem, bror.", 200))
+            self.say((G, "Hvem slapp DERE opp hit?", 170))
+        elif r == 1 and self.night and self.fate == "mercy":
+            self.say((S, "Gud bor over kirka. De andre er bak døra helt øverst.", 330))
+
+    @property
+    def gift_ready(self):
+        """Drakta ligger på hylla i rom 7 og venter."""
+        return self.rope7b.health <= 0 and not self.costume and self.gift7.y >= L7 - 40
 
     @property
     def kind(self):
@@ -746,9 +792,14 @@ class World:
             if self.rope7b.health <= 0:
                 if self.gift7.y < L7 - 40:
                     self.gift7.y += 10
-                elif not self.costume:
+                elif not self.costume and self.rules_2019:
                     self.costume = self.man.devil = True
                     self.emit("devil")
+        elif self.room == 4:
+            m = self.man
+            if m.x > 900 and m.y > 400 and m.crown and not m.devil and not self.night and not self.hinted:
+                self.hinted = True
+                self.say((P, "Bare djevler slipper inn.", 110), (P, "Men Gud vil jo ha meg ned dit ...", 150))
         elif self.room == 10:
             for p in self.movers:
                 p.move()
@@ -760,7 +811,7 @@ class World:
                 self.emit("pickup")
                 self.say((P, "Pappa?", 170))
             if not self.sheep and Box(900, 350, 50, 50).hits(m):
-                self.sheep = self.costume = m.devil = True
+                self.sheep = True
                 self.emit("pickup")
                 self.emit("sheep")
 
@@ -768,7 +819,15 @@ class World:
     def _family(self):
         m, e = self.man, self.satan
         if e.health3 > 0 and not self.peace:
-            if self.kind == "mercy":            # også hvis du tar av drakta midt i kampen
+            if self.kind == "patricide" and e.health1 + e.health2 == 16:
+                # Slår du ikke, revner drakta litt for hvert slag du tar. Til slutt ser han deg.
+                if m.health <= 2:
+                    self.costume = m.devil = False
+                    self.emit("costume")
+                elif m.health < 5 and not self.torn:
+                    self.torn = True
+                    self.say((P, "Drakta revner ...", 110))
+            if self.kind == "mercy":
                 self.peace, self.fate, m.bounce = True, "mercy", False
                 self.bullets.clear()
                 self.say(*REUNION)
@@ -936,7 +995,7 @@ class World:
         elif g.state == "fall":
             g.y += 100
             if g.y >= FLOOR17:
-                g.y, g.state, g.t = FLOOR17, "foot", 140 - 8 * fast
+                g.y, g.state, g.t = FLOOR17, "foot", 140 - 8 * fast + 50 * self.all_saved
                 self.emit("crush", g.x, FLOOR17)
                 if g.foot().hits(m):
                     self._hurt()
@@ -969,7 +1028,7 @@ class World:
             if g.t in (60, 40, 20):
                 self.emit("satan_dead", 600, 250)
             if g.t <= 0:
-                self._end("father")
+                self._end("father" if self.all_saved else "duo")
 
     def _butcher(self):
         m, e = self.man, self.butcher
@@ -1015,8 +1074,7 @@ class World:
                     if e.health <= 0:
                         e.state, self.finished = "dead", True
                         self.cleavers.clear()
-                        self.say((S, "Heisen går opp til ham.", 220) if self.fate == "mercy" else
-                                 (L, "Ta heisen!", 160))
+                        self.say((S if self.fate == "mercy" else L, "Ta heisen!", 160))
                         self.emit("butcher_dead", e.x + 60, e.y + 80)
             else:
                 self._hurt()

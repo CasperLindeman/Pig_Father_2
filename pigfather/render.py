@@ -11,6 +11,8 @@ BLACK, WHITE, PINK, DARKRED, TEAL = (0, 0, 0), (255, 255, 255), (255, 0, 255), (
 DEVIL = (185, 15, 25)
 PURPLE = (150, 0, 150)
 HORN, SUIT, PALE = (240, 220, 190), DEVIL, (255, 160, 255)
+BLUE = (70, 110, 235)
+YK = 750 / 800                  # Die Welt er 800 høy
 STEEL, BRICK = (135, 135, 145), (92, 62, 62)
 FAKKEL_X = [W * (.21875 + .125 * i) for i in range(5)]
 
@@ -84,8 +86,14 @@ class Renderer:
             return
         who, s, _ = w.talk[0]
         m, e = w.man, w.satan
+        if w.room >= 20:
+            z = w.welt
+            pos = {"pig": z.me, "piglet": z.pigs[z.follow[-1]] if z.follow else z.me, "satan": z.boss}[who]
+            m = wd.Man(pos.x, pos.y * YK + 30, pos.w, pos.h)
+            who = "pig"
         x, y = {"pig": (m.x + m.w / 2, m.y - 50), "god": (560, 250), "piglet": (110, 560),
                 "satan": (e.x + 100, e.y - 45) if w.room == 10 else (w.boss.dad + 50, 450) if w.room == 17 else
+                (750, 490) if w.room == 1 else (870, 340) if w.room == 4 else
                 (930, 510) if w.finished else (235, 235),
                 "butcher": (w.thief.x + 60, w.thief.y - 20) if w.thief else (w.butcher.x + 60, w.butcher.y - 25)}[who]
         words, lines = s.split(), [""]
@@ -114,8 +122,11 @@ class Renderer:
             self.blit("bullet_r" if b.vel > 0 else "bullet_l", b.x, b.y)
         if not self.classic:
             fx.p.draw(self.canvas)
-        self.pig(w, fx)
-        if w.night and w.room < 7:
+        if w.room < 20:
+            self.pig(w, fx)
+        if w.room >= 20:
+            pass
+        elif w.night and w.room < 7:
             self.veil((8, 10, 60), 130)
         self.hud(w)
         self.bubble(w)
@@ -210,8 +221,14 @@ class Renderer:
             self.blit("bg6", 0, 0)
             self.heaven()
             self.god_fight(w)
+        elif r >= 20:
+            self.welt(w)
         else:
             self.slaughterhouse(w)
+        if w.night and w.fate == "mercy" and r in (1, 4):
+            self.dad(700 if r == 1 else 820, 534 if r == 1 else 383, crown=False)
+        if w.night and r == 4:              # lyset fra Die Welt
+            self.glow(1185, 90, 170 + 20 * math.sin(self.t / 16), (30, 60, 190))
 
     def heaven(self):
         c, rect = self.canvas, pygame.draw.rect
@@ -223,6 +240,8 @@ class Renderer:
 
     def god_fight(self, w):
         c, g, rect = self.canvas, w.boss, pygame.draw.rect
+        for i in range(w.saved):                # grisene fra Die Welt heier
+            self.piglet(150 + 68 * i, 690 - abs(16 * math.sin(self.t / 7 + i)), 1.0)
         if g.state != "sit":
             self.veil((60, 0, 30), 60 + 12 * (5 - g.health))
             for i in range(5):
@@ -354,6 +373,8 @@ class Renderer:
                     rect(c, WHITE, (x, y, 10, 2))
         if not w.costume:
             g = w.gift7
+            if w.gift_ready:
+                self.horns(g.x + 20, g.y, 26)
             self.glow(g.x + 20, g.y + 20, 70 + 10 * math.sin(self.t / 10), (90, 0, 90))
             rect(c, PURPLE, (g.x, g.y, g.w, g.h))
             if not self.classic:
@@ -380,6 +401,10 @@ class Renderer:
                 draw_satan(self.canvas, e)
             else:
                 self.blit("pig_dead", e.x, e.y + 35)
+        if 20 < w.dead_t < 240 and not w.peace:     # sjelen hans stiger opp og ut gjennom taket
+            y = e.y + 60 - (w.dead_t - 20) * 3.2
+            self.glow(e.x + 100, y + 50, 130, (20, 45, 150))
+            self.dad(e.x + 50 + 12 * math.sin(self.t / 12), y, crown=False, blue=True)
         if w.helmet:
             self.dad_crown(w.helmet.x, w.helmet.y + 8, 60)
             self.glow(w.helmet.x + 30, w.helmet.y + 15, 80 + 10 * math.sin(self.t / 10), (90, 90, 60))
@@ -401,9 +426,10 @@ class Renderer:
         for i in range(5):
             rect(self.canvas, (140, 140, 140) if i == 2 else (75, 75, 75), (x + i * 13 * k, y + (0 if i == 2 else 3 * k), 8 * k, 9 * k))
 
-    def dad(self, x, y, k=1.0, crown=True, tears=False):
+    def dad(self, x, y, k=1.0, crown=True, tears=False, blue=False, beard=False):
         """Pappa i liten utgave, 100 x 115 ved k = 1."""
-        r = lambda c, a, b, w, h: pygame.draw.rect(self.canvas, c, (x + a * k, y + b * k, w * k, h * k))
+        tint = {(180, 0, 180): (35, 60, 160), (225, 0, 225): (60, 95, 220), PINK: (90, 130, 250), (190, 0, 190): (45, 75, 190)} if blue else {}
+        r = lambda c, a, b, w, h: pygame.draw.rect(self.canvas, tint.get(c, c), (x + a * k, y + b * k, w * k, h * k))
         for lx in (8, 66):
             r((180, 0, 180), lx, 98, 26, 17)
         r((225, 0, 225), 0, 0, 100, 100)
@@ -415,12 +441,126 @@ class Renderer:
         r(BLACK, 45, 54, 4, 8)
         r(BLACK, 52, 54, 4, 8)
         r(BLACK, 38, 69, 24, 3)
+        if beard:
+            r((235, 235, 240), 28, 66, 44, 12)
+            r((235, 235, 240), 34, 78, 32, 14)
+            r(BLACK, 40, 69, 20, 3)
         if tears:
             for ty in (50, 60):
                 r((60, 90, 230), 35, ty, 3, 6)
                 r((60, 90, 230), 62, ty, 3, 6)
         if crown:
             self.dad_crown(x + 5 * k, y - 16 * k, 90 * k)
+
+    # ------------------------------------------------------------------- Die Welt
+    def welt(self, w):
+        from pigfather import welt as wt
+        z, c, rect, t = w.welt, self.canvas, pygame.draw.rect, self.t
+        r = lambda col, x, y, ww, h: rect(c, col, (x, round(y * YK), ww, round((y + h) * YK) - round(y * YK)))
+        c.fill((14, 18, 44))
+        for y in range(0, 16):
+            for x in range(y % 2, 24, 2):
+                r((18, 23, 54), x * 50, y * 50, 50, 50)
+        if z.room == 1:
+            h = wt.HEAL
+            r((190, 160, 40), h.x, h.y, h.w, h.h)
+            r((225, 195, 70), h.x + 15, h.y + 15, h.w - 30, h.h - 30)
+            self.glow(600, 400 * YK, 190 + 12 * math.sin(t / 20), (60, 50, 10))
+        if z.room == 2:
+            r((60, 60, 110), 550, 500, 100, 100)
+        if z.room == 9:
+            for i in range(5, 0, -1):
+                pygame.draw.circle(c, (16 + 6 * (i % 2), 22 + 8 * (i % 2), 60 + 20 * (i % 2)), (600, 375), i * 62)
+        for b in z.walls():
+            r((116, 128, 176), b.x, b.y, b.w, b.h)
+        for b in z.walls():                     # lys kant på toppen gjør dem til klosser
+            r((150, 162, 208), b.x, b.y, b.w, min(8, b.h))
+        if z.room == 8:
+            self.text("DIE WELT", W / 2, 130, self.big, (200, 212, 255), centre=True)
+            self.glow(1190, 400 * YK, 120, (80, 60, 20))
+        door = (200, 160, 60)
+        if z.room == 1 and not z.opened:
+            r(door, 550, 0, 100, 50)
+            r(BLACK, 592, 14, 16, 22)
+        if z.room == 4 and not z.key4:
+            r(door, 500, 600, 50, 150)
+            r(BLACK, 517, 662, 16, 22)
+        if z.room == 3 and not z.key9:
+            r(door, 500, 600, 50, 100)
+            r(BLACK, 517, 638, 16, 22)
+        bob = 4 * math.sin(t / 10)
+        for room, have, k in ((4, z.key4, wt.KEY4), (7, z.key9, wt.KEY9)):
+            if z.room == room and not have:
+                self.glow(k.x + 12, k.y * YK + 12 + bob, 60, (90, 70, 10))
+                self.key(k.x, k.y * YK + bob)
+        if z.room == 2 and not z.sword:
+            s = wt.SWORD
+            self.glow(s.x + 10, s.y * YK + 25, 70, (60, 70, 100))
+            self.sword(s.x + 10, s.y * YK + 46 + bob, 0, -1)
+        # de som følger etter deg, bakerst først
+        for n in range(len(z.follow) - 1, -1, -1):
+            i = 12 * (n + 1)
+            if z.trail:
+                x, y = z.trail[min(i, len(z.trail) - 1)]
+                self.piglet(x, y * YK - (abs(4 * math.sin(t / 5 + n)) if z.moving else 0), .9)
+        for b in z.pigs:
+            if b.room == z.room and not b.awake:
+                shake = 3 * math.sin(t * 2) if b.stun or b.kind == "dash" and 60 < b.t % 130 < 90 else 0
+                self.piglet(b.x + shake, b.y * YK - 2, 1, 1 if z.me.x > b.x else -1, blue=True)
+                for k in range(3 - b.hp):       # begynner å huske
+                    rect(c, (255, 110, 255), (b.x + 4 + 10 * k, b.y * YK + 2, 8, 8))
+        m = z.me
+        if z.swing and z.face[1] < 0:
+            self.sword(m.x + 18, m.y * YK + 8, *z.face)
+        colour = WHITE if w.man.hit and t // 4 % 2 else PINK
+        self.walk = self.walk + .35 if z.moving else 0
+        self.figure(m.x, m.y * YK - 3, 36, 36, z.face[0] or (1 if t // 200 % 2 else -1), colour, w.man.devil, w.man.crown, True, w.sheep)
+        if z.swing and z.face[1] >= 0:
+            self.sword(m.x + 18 + 16 * z.face[0], m.y * YK + 18 + 12 * z.face[1], *z.face)
+        if z.room == 9:
+            self.blue_dad(w, z.boss)
+            for o in z.orbs:
+                self.glow(o[0], o[1] * YK, 34, (30, 60, 160))
+                pygame.draw.circle(c, (140, 175, 255), (o[0], o[1] * YK), 9)
+        r((20, 24, 50), 930, 8, 262, 36)
+        self.piglet(940, 11, .75)
+        self.text(f"{z.saved} / {wt.TOTAL}", 980, 15, self.small, WHITE)
+        if z.sword:
+            self.sword(1080, 38, 0, -1, .7)
+        if z.key9 and not z.opened:
+            self.key(1130, 15)
+
+    def key(self, x, y):
+        c = self.canvas
+        pygame.draw.circle(c, (255, 210, 60), (x + 7, y + 11), 9)
+        pygame.draw.circle(c, (40, 40, 70), (x + 7, y + 11), 4)
+        pygame.draw.rect(c, (255, 210, 60), (x + 14, y + 8, 18, 6))
+        pygame.draw.rect(c, (255, 210, 60), (x + 24, y + 13, 5, 6))
+
+    def sword(self, x, y, fx, fy, k=1.0):
+        c, px, py = self.canvas, -fy, fx
+        at = lambda a, b: (x + (fx * a + px * b) * k, y + (fy * a + py * b) * k)
+        pygame.draw.polygon(c, (225, 232, 255), [at(10, -5), at(40, -5), at(50, 0), at(40, 5), at(10, 5)])
+        pygame.draw.polygon(c, (255, 205, 60), [at(7, -11), at(12, -11), at(12, 11), at(7, 11)])
+        pygame.draw.polygon(c, (110, 70, 40), [at(-4, -3), at(7, -3), at(7, 3), at(-4, 3)])
+
+    def blue_dad(self, w, b):
+        c, x, y, t = self.canvas, b.x, b.y * YK, self.t
+        old = w.fate == "mercy"
+        if b.state == "wind":
+            x += 4 * math.sin(t * 1.7)
+            self.glow(x + 65, y + 60, 170, (50, 70, 200))
+        self.dad(x, y - 12, 1.3, crown=False, tears=b.state == "lost", blue=b.state != "awake", beard=old)
+        if b.state in ("walk", "wind", "dash", "dizzy"):
+            for i in range(6):
+                pygame.draw.rect(c, BLUE if i < b.hp else (50, 55, 80), (W / 2 - 156 + i * 53, 48, 46, 14))
+            self.text("BESTEFAR?" if old else "PAPPA?", W / 2, 12, self.small, WHITE, centre=True)
+        if b.state == "dizzy":
+            for i in range(4):
+                a = t / 9 + i * 1.57
+                pygame.draw.circle(c, (255, 230, 90), (x + 65 + 60 * math.cos(a), y - 18 + 12 * math.sin(a)), 6)
+        elif b.state == "lost":
+            self.sign(["E  show him the photo"], 620, self.small)
 
     def photo(self, x, y, k):
         r = lambda c, a, b, w, h: pygame.draw.rect(self.canvas, c, (x + a * k, y + b * k, w * k, h * k))
@@ -431,17 +571,18 @@ class Renderer:
         self.dad(x + 18 * k, y + 32 * k, .48 * k)
         self.piglet(x + 78 * k, y + 65 * k, .62 * k)
 
-    def piglet(self, x, y, k=1.0, f=1):
+    def piglet(self, x, y, k=1.0, f=1, blue=False):
         """Liten rosa gris, 36 x 36 ved k = 1."""
         r = lambda c, a, b, w, h: pygame.draw.rect(self.canvas, c, (x + a * k, y + b * k, w * k, h * k))
-        r((190, 0, 190), 5, 30, 8, 6)
-        r((190, 0, 190), 23, 30, 8, 6)
-        r((255, 110, 255), 0, 2, 36, 29)
+        foot, skin = ((40, 65, 170), BLUE) if blue else ((190, 0, 190), (255, 110, 255))
+        r(foot, 5, 30, 8, 6)
+        r(foot, 23, 30, 8, 6)
+        r(skin, 0, 2, 36, 29)
         o = 4 * f
         for ex in (9, 21):
             r(WHITE, ex + o, 9, 6, 8)
             r(BLACK, ex + o + 2, 12, 3, 4)
-        r(PALE, 10 + o, 19, 16, 8)
+        r((150, 180, 255) if blue else PALE, 10 + o, 19, 16, 8)
 
     # ------------------------------------------------------- slakteriet, rom 12-14
     def slaughterhouse(self, w):
@@ -619,8 +760,6 @@ class Renderer:
             self.lift(1075, 650)
             y = 440 + 6 * math.sin(self.t / 12)
             pygame.draw.polygon(c, (255, 225, 140), [(1104, y + 18), (1140, y + 18), (1122, y - 8)])
-            if w.fate == "mercy":
-                self.halo(1122, y - 40, 18, (26, 16, 20))
         b = w.butcher
         self.butcher(b)
         if b.state != "dead":
@@ -704,13 +843,13 @@ class Renderer:
             for d in (-1, 1):
                 rx = x + (2 if d < 0 else ww - 2)
                 pygame.draw.polygon(c, (235, 235, 255), [(rx, y + 12), (rx, y + 24), (rx + d * 24, y + 10 - flap)])
-        self.figure(x, y, ww, h, m.facing, colour, m.devil, m.crown, m.can_charge, w.sheep)
+        self.figure(x, y, ww, h, m.facing, colour, m.devil, m.crown, m.can_charge, w.sheep and not m.devil, torn=(5 - m.health) if w.room == 10 and w.kind == "patricide" else 0)
 
-    def figure(self, x, y, ww, h, f, colour=PINK, suit=False, halo=False, helmet=False, sheep=False):
+    def figure(self, x, y, ww, h, f, colour=PINK, suit=False, halo=False, helmet=False, sheep=False, torn=0):
         """Hovedpersonen. Drakta er hjemmelaget: trynet og halen er fortsatt rosa."""
         c, rect = self.canvas, pygame.draw.rect
         dark = lighter(colour, -70)
-        body = (225, 223, 217) if suit and sheep else SUIT if suit and colour != WHITE else colour
+        body = (225, 223, 217) if sheep else SUIT if suit and colour != WHITE else colour
         shoe = lighter(body, -70)
         legs = 5
         for i, lx in enumerate((.12, .62)):         # bein
@@ -723,9 +862,11 @@ class Renderer:
             pygame.draw.polygon(c, dark, [(ex, y + 1), (ex + 8, y + 1), (ex + 4, y - 7)])
         rect(c, body, (x, y, ww, h - legs))
         cx = x + ww / 2 + f * 5
-        if suit and sheep:
+        if sheep:
             self.wool(x - 3, y - 2, ww + 6, h)
-        if suit:
+        for i in range(torn if suit else 0):        # rifter i drakta
+            rect(c, colour, (x + (5, 24, 2, 28)[i % 4], y + (24, 2, 8, 18)[i % 4], 9, 7))
+        if suit or sheep:
             rect(c, colour, (cx - 14, y + 6, 27, h * .52 + 8))       # hull til fjeset
         blink = self.t % 210 < 6
         for d in (-8, 5):
@@ -774,7 +915,9 @@ class Renderer:
                 self.text("E", W * .51, H * .25)
         elif r == 7 and w.costume:
             self.sign(["You can now enter", "where only devils", "are meant to be"], 240, self.font)
-            self.sign(["Q  costume on / off"], 425, self.small)
+        elif r == 7 and w.gift_ready:
+            near = abs(m.x - w.gift7.x) < 50 and m.y < wd.L7
+            self.sign(["Devil costume", "The zipper is broken. It will not come off."] + (["E  put it on"] if near else []), 250, self.small)
         elif r == 10 and w.satan.health3 < 1:
             self.text("You KILLED Satan", 300, 60, self.big, (255, 0, 0))
             self.text(f"Time: {w.seconds}", 400, 150, self.big, WHITE)
@@ -791,46 +934,44 @@ class Renderer:
                     self.sign([t], 230, self.small)
         elif r == 6 and w.god_wait == 0:
             self.sign(["E  jump down"], 150, self.small)
-        elif r == 17 and w.boss.state == "sit":
-            if m.x < wd.LIFT17 + 90 and m.y > 500:
-                self.sign(["E  take the lift home"], 150, self.small)
-            elif not w.talk:
-                self.sign(["Hit him, or take the lift home"], 150, self.small)
-        elif r == 10 and w.kind == "patricide" and w.satan.health3 > 0 and not w.peace:
-            self.sign(["Q  costume off"], 100, self.small)
+        elif r == 17 and w.boss.state == "sit" and not w.talk:
+            self.sign(["SPACE or SHIFT"], 150, self.small)
+        elif r == 28 and not w.talk:
+            self.sign(["WASD  move"], 600, self.small)
+        elif r == 22 and w.welt.sword and w.welt.saved == 0:
+            self.sign(["SPACE  swing.  Wake them up!"], 690, self.small)
         if r == 10 and w.abducted and m.can_charge:
             self.sign(["SHIFT to charge"], 330, self.font)
         elif r == 12 and w.cracked[12]:
             self.sign(["SHIFT to charge", "Pigs go through walls"], 290, self.font)
 
     # --------------------------------------------------------------------- slutter
-    def ending(self, screen, name, title, lines, seconds, more):
+    def ending(self, screen, name, fate, title, lines, seconds, more):
         c, rect = self.canvas, pygame.draw.rect
         c.fill((12, 9, 16))
-        if name in ("standard", "mercy", "patricide"):
-            self.blit("bg1", 0, -160)
-            self.block(wd.Box(0, 380, W, 40), (70, 45, 30))
-            if name != "mercy":
-                self.veil((8, 10, 60), 150 if name == "standard" else 205)
-        if name == "mercy":
-            self.dad(560, 265)
-            self.figure(690, 342, 38, 38, -1, halo=False)
-            for i in range(3):
-                self.piglet(430 - 60 * i, 345 - abs(12 * math.sin(self.t / 8 + i)))
-        elif name == "standard":
-            rect(c, (110, 110, 120), (640, 300, 60, 80))
-            self.text("?", 658, 318, self.font, (50, 50, 60))
-            self.figure(540, 342, 38, 38, 1, suit=True, halo=True, helmet=True)
-        elif name == "patricide":
-            self.figure(580, 342, 38, 38, 1, suit=True, halo=True, helmet=True)
-            self.photo(700, 280, .9)
-        elif name == "hitman":
+        if name == "satan" and fate == "hitman":
             self.blit("bg6", 0, -190)
             rect(c, (245, 245, 250), (478, 340, 74, 8))
             for i in range(3):
                 pygame.draw.lines(c, (190, 50, 50), False, [(486 + 20 * i, 338), (492 + 20 * i, 331), (498 + 20 * i, 338)], 6)
             self.figure(400, 330, 38, 38, 1, halo=True, helmet=True)
             pygame.draw.circle(c, (255, 205, 50), (419, 366), 8)
+        elif name in ("satan", "duo"):
+            self.blit("bg1", 0, -160)
+            self.block(wd.Box(0, 380, W, 40), (70, 45, 30))
+            if name == "duo":
+                self.dad(560, 265)
+                self.figure(690, 342, 38, 38, -1)
+            else:
+                self.veil((8, 10, 60), 170)
+                self.figure(540, 342, 38, 38, 1, suit=True, halo=True, helmet=True)
+                if fate == "patricide":
+                    self.photo(660, 280, .9)
+                else:
+                    rect(c, (110, 110, 120), (660, 300, 60, 80))
+                    self.text("?", 678, 318, self.font, (50, 50, 60))
+                self.glow(640, 90, 150, (20, 45, 150))
+                self.dad(615, 50, .5, crown=False, blue=True)
         elif name == "father":
             rect(c, (60, 165, 235), (0, 0, W, 400))
             for i in range(14):
@@ -839,16 +980,19 @@ class Renderer:
             rect(c, (95, 95, 102), (522, 76, 156, 180))
             rect(c, (70, 70, 75), (470, 225, 260, 125))
             self.dad(545, 125, 1.1)
-            self.figure(760, 312, 38, 38, -1, helmet=False)
-            for i in range(5):
-                self.piglet(150 + 62 * i, 305 - abs(26 * math.sin(self.t / 8 + i * 1.3)))
-            for i in range(3):
-                self.piglet(900 + 70 * i, 305 - abs(26 * math.sin(self.t / 8 + i * 2)), f=-1)
-        else:
-            self.glow(600, 230, 240 + 20 * math.sin(self.t / 14), (80, 40, 130))
-            self.blit("portal", 525, 80)
-            self.figure(440 if name == "home" else 700, 342, 38, 38, 1, halo=name == "home", helmet=name == "home")
-            self.block(wd.Box(0, 380, W, 20), (40, 30, 50))
+            self.figure(760, 312, 38, 38, -1)
+            for i in range(14):
+                x = 40 + 58 * i if i < 7 else 830 + 50 * (i - 7)
+                self.piglet(x, 305 - abs(26 * math.sin(self.t / 8 + i * 1.3)), f=1 if i < 7 else -1)
+        else:                                   # glemt: du er blå selv nå
+            c.fill((14, 18, 44))
+            rect(c, (116, 128, 176), (0, 330, W, 70))
+            rect(c, (150, 162, 208), (0, 330, W, 8))
+            for i, x in enumerate((180, 340, 560, 820, 1000)):
+                if i == 2:
+                    self.glow(x + 18, 310, 120, (40, 60, 160))
+                self.piglet(x, 294, blue=True, f=1 if i % 2 else -1)
+            self.blit("crown", 552, 262)
         rect(c, (12, 9, 16), (0, 400, W, 350))
         self.text(title, W / 2, 425, self.big, (255, 90, 255), centre=True)
         for i, t in enumerate(lines):

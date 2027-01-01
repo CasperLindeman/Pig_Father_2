@@ -10,19 +10,18 @@ from pigfather.world import World, Input, W, H
 
 # tittel og tekst for hver slutt
 ENDINGS = {
-    "runaway": ("RØMLINGEN", ["Du flyr fra alt sammen, gjennom døra helt øverst.",
-                              "Et sted under deg venter noen fortsatt på at du skal komme hjem."]),
-    "hitman": ("GUDS LEIEMORDER", ["Gud gir deg en medalje. Så spiser han frokost.",
-                                   "Den døde kjente deg igjen. Hva var det med det bildet?"]),
-    "standard": ("SATAN ER DØD", ["Satan er død, og slakteren også.",
-                                  "Men hvem var det egentlig som bestilte alt kjøttet?"]),
-    "patricide": ("FADERMORDEREN", ["Du visste hvem han var. Han visste ikke hvem du var.",
-                                    "Kanskje finnes det en vei tilbake for ham, bak døra helt øverst."]),
-    "mercy": ("HJEM", ["Pappa er hjemme, og det er nok for deg.",
-                       "I morgen får en annen gris glorie."]),
-    "home": ("LABYRINTEN", ["Et sted bak døra går faren din rundt og leter etter deg.", "Fortsettes i del 2."]),
+    "forgotten": ("GLEMT", ["Du gikk inn uten noen å lete etter.", "Nå husker du ikke hvem du er heller."]),
+    "satan": ("SATAN ER DØD", []),
+    "duo": ("FAR OG SØNN", ["Gud falt ned i heissjakta, rett i kvernen, og dere dro hjem.",
+                            "Men bak døra øverst er det fortsatt griser som har glemt hvem de er."]),
     "father": ("PIG FATHER", ["Gud falt ned i heissjakta, rett i kvernen.",
-                              "Nå er himmelen åpen for alle griser."]),
+                              "Alle husker hvem de er, og himmelen er full av griser."]),
+}
+# «Satan er død» forteller litt forskjellig ut fra hvordan det skjedde
+SATAN = {
+    "hitman": ["Gud gir deg en medalje. Så spiser han frokost.", "Den døde kjente deg igjen. Hva var det med det bildet?"],
+    "standard": ["Satan er død, og slakteren også.", "Men hvem bestilte alt kjøttet? Og hvor ble den blå sjelen av?"],
+    "patricide": ["Du visste hvem han var. Han visste ikke hvem du var.", "Sjelen hans fløy opp, mot døra helt øverst."],
 }
 
 
@@ -30,7 +29,8 @@ def read_keys():
     k = pygame.key.get_pressed()
     return Input(left=k[pygame.K_a] or k[pygame.K_LEFT], right=k[pygame.K_d] or k[pygame.K_RIGHT],
                  jump=k[pygame.K_w] or k[pygame.K_UP], shoot=k[pygame.K_SPACE], use=k[pygame.K_e],
-                 charge=k[pygame.K_LSHIFT] or k[pygame.K_RSHIFT], costume=k[pygame.K_q])
+                 charge=k[pygame.K_LSHIFT] or k[pygame.K_RSHIFT],
+                 down=k[pygame.K_s] or k[pygame.K_DOWN])
 
 
 class App:
@@ -46,7 +46,6 @@ class App:
 
     def new_game(self):
         self.w, self.fx, self.scene = World(), Fx(), "play"
-        self.tapped = False
         self.checkpoint = copy.deepcopy(self.w)
 
     def retry(self):
@@ -88,19 +87,15 @@ class App:
                 self.scene = "menu"
         elif k == pygame.K_ESCAPE:
             self.scene = "pause"
-        elif k == pygame.K_q:
-            self.tapped = True              # også trykk som er kortere enn ett bilde
         return True
 
     def more(self):
-        """Etter disse sluttene kan du gå videre og finne resten av sannheten."""
-        return self.w.ending in ("hitman", "standard", "patricide")
+        """Etter denne slutten kan du gå videre og finne resten av sannheten."""
+        return self.w.ending == "satan"
 
     def update(self, inp):
         w = self.w
         if self.scene == "play":
-            inp.costume = inp.costume or self.tapped
-            self.tapped = False
             w.step(inp)
             for name, _, _ in w.events:
                 self.audio.play(name)
@@ -129,7 +124,9 @@ class App:
             return
         if self.scene == "ending":
             r.t = self.fx.t
-            r.ending(self.screen, self.w.ending, *ENDINGS[self.w.ending], self.w.total // 60, self.more())
+            title, lines = ENDINGS[self.w.ending]
+            r.ending(self.screen, self.w.ending, self.w.fate, title, lines or SATAN[self.w.fate or "standard"],
+                     self.w.total // 60, self.more())
             return
         r.draw(self.screen, self.w, self.fx)
         if self.scene in ("pause", "dead"):
@@ -160,14 +157,13 @@ class App:
         if t % 60 < 42:
             self.line("ENTER to play", 330)
         self.line("A D  move     W  jump     SPACE  shoot     E  use     SHIFT  charge", 450, r.small)
-        self.line("Q  costume     ESC  pause     M  sound     F1  2019 graphics     F11  fullscreen", 490, r.small)
+        self.line("ESC  pause     M  sound     F1  2019 graphics     F11  fullscreen", 490, r.small)
         mine = self.best.get("satan")
-        found = self.best.get("endings", {})
+        found = {n: t for n, t in self.best.get("endings", {}).items() if n in ENDINGS}
         self.line(f"Endings  {len(found)} / {len(ENDINGS)}", 610, r.small)
         self.line(f"Killing Satan:  {records.RECORD_2019} s in 2019     {f'{mine} s now' if mine else 'no record here yet'}", 570, r.small, (255, 220, 120))
         names = [f"{t.capitalize()} {found[n]} s" if n in found else "? ? ?" for n, (t, _) in ENDINGS.items()]
-        for i, part in enumerate((names[:4], names[4:])):
-            self.line("      ".join(part), 645 + 34 * i, r.small, (220, 190, 230))
+        self.line("      ".join(names), 648, r.small, (220, 190, 230))
 
     def run(self):
         clock, running = pygame.time.Clock(), True

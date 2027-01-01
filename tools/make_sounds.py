@@ -159,6 +159,13 @@ def music():
          "E2 - B2 - E3 - - - C2 - G2 - C3 - - - A2 - E3 - A3 - - - B2 - F#3 - B3 - - -",
          "", "tri", .45)
 
+    song("welt", 72,
+         "A4 - - E4 - - C5 - B4 - - - G4 - - - F4 - - C4 - - A4 - G4 - - - E4 - - - "
+         "D4 - - A4 - - F4 - E4 - - B4 - - G#4 - A4 - - - E4 - - - A4 - - - - - . .",
+         "A2 - E3 - A3 - E3 - G2 - D3 - G3 - D3 - F2 - C3 - F3 - C3 - C2 - G2 - C3 - G2 - "
+         "D2 - A2 - D3 - A2 - E2 - B2 - E3 - B2 - A2 - E3 - C3 - E3 - A2 - - - - - . .",
+         "", "sine", .5)
+
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)

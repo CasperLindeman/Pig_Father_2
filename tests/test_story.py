@@ -1,7 +1,7 @@
-"""De fire møtene med faren din, og alle sluttene."""
-import copy
+"""Møtene med faren din, Die Welt og alle sluttene."""
 import unittest
-from pigfather.world import World, Input, H
+from pigfather.welt import TOTAL
+from pigfather.world import World, Input, H, L7
 from tests.bot import Bot
 
 
@@ -10,17 +10,26 @@ def arena(devil, photo):
     b = Bot()
     w, m = b.w, b.w.man
     w.room, m.x, m.y, m.jump, m.crown = 9, 1100, 600, True, True
-    w.costume, m.devil, w.photo = True, devil, photo
+    w.costume = m.devil = devil
+    w.photo = photo
     return b
 
 
+def surface(fate):
+    """Oppe om natta etter slakteren, rett foran døra til Die Welt."""
+    w = World(room=4, night=True, photo=True, fate=fate, code=5, god=4, god_wait=0)
+    w.man.x, w.man.y, w.man.jump, w.man.crown, w.man.can_charge = 1000, 110, True, True, True
+    return Bot(w)
+
+
 class Story(unittest.TestCase):
-    def to_ending(self, b):
+    def after(self, b):
         b.crown()
         b.slaughterhouse()
         b.god = True
         b.finale()
         b.god = False
+        self.assertTrue(b.w.night)
         return b.w.ending
 
     def test_three_ways_to_kill(self):
@@ -29,26 +38,92 @@ class Story(unittest.TestCase):
                 b = arena(devil, photo)
                 b.satan()
                 self.assertEqual((b.w.fate, b.w.peace), (fate, False))
-                self.assertEqual(self.to_ending(b), fate)
-                self.assertTrue(b.w.night)
+                self.assertEqual(self.after(b), "satan")
 
-    def test_reunion(self):
+    def test_reunion_then_god_with_only_dad(self):
         b = arena(False, True)
         b.go(lambda w: w.room == 10, 1)
         b.do()
         self.assertTrue(b.w.peace)
-        health = b.w.satan.health3
-        self.assertEqual(self.to_ending(b), "")
-        self.assertEqual(b.w.satan.health3, health)
-        self.assertEqual(b.w.room, 17)
-        home = copy.deepcopy(b)
-        for _ in range(300):
-            home.do()                       # Gud begynner ikke av seg selv
-        home.goto(60)
-        home.do(use=True)
-        self.assertEqual(home.w.ending, "mercy")
+        self.assertEqual(self.after(b), "")
+        w, m = b.w, b.w.man
+        w.room, w.code, m.x, m.y = 5, 5, 1120, 80          # opp trappa i kirka
+        b.go(lambda w: w.room == 17, 1, lambda w: True)
         b.god_fight()
-        self.assertEqual(b.w.ending, "father")
+        self.assertEqual(w.ending, "duo")
+
+    def test_costume_stays_on_but_tears_if_you_do_not_fight(self):
+        b = arena(True, True)
+        w, m = b.w, b.w.man
+        b.go(lambda w: w.room == 10, 1)
+        for _ in range(60):
+            b.do()
+        self.assertFalse(w.peace)
+        b.until(lambda w: w.peace, lambda w: dict(left=m.x > w.satan.x + 80, right=m.x < w.satan.x + 80), 3000)
+        self.assertFalse(m.devil)
+        self.assertEqual(w.satan.health3, 8)
+        self.assertGreaterEqual(m.health, 1)
+
+    def test_fighting_back_does_not_tear_it(self):
+        b = arena(True, True)
+        w, m = b.w, b.w.man
+        b.go(lambda w: w.room == 10, 1)
+        w.satan.health1 = 7
+        m.health = 2
+        for _ in range(30):
+            w.step(Input())
+        self.assertFalse(w.peace)
+
+    def test_the_costume_is_a_choice(self):
+        w = World(room=7)
+        m = w.man
+        m.x, m.y, m.jump, w.rope7b.health = 480, 445, True, 0
+        for _ in range(120):
+            w.step(Input())
+        self.assertTrue(w.gift_ready)
+        self.assertFalse(m.devil)
+        while m.x > 400:
+            w.step(Input(left=True))
+        self.assertFalse(m.devil)
+        w.step(Input(use=True))
+        self.assertTrue(m.devil and w.costume)
+
+    def test_photo_then_god_drops_you_without_costume(self):
+        b = Bot()
+        w, m = b.w, b.w.man
+        w.room, m.x, m.y, m.jump, m.crown, w.photo, w.code, w.god, w.god_wait = 5, 1120, 80, True, True, True, 5, 4, 0
+        b.go(lambda w: w.room == 6, 1, lambda w: True)
+        for _ in range(400):
+            b.do()                          # blir ikke kastet ut
+        self.assertEqual(w.room, 6)
+        b.do(use=True)                      # virker uansett hvor du står
+        b.until(lambda w: m.y > 600, lambda w: {})
+        b.go(lambda w: w.room == 9, -1)
+        b.go(lambda w: w.room == 10, 1)
+        b.do()
+        self.assertTrue(w.peace)
+
+    def test_photo_in_the_secret_room(self):
+        b = Bot()
+        w, m = b.w, b.w.man
+        w.room, m.x, m.y, m.jump, m.crown = 7, 300, 445, True, True
+        b.photo()
+        self.assertTrue(w.photo)
+        self.assertEqual(w.room, 7)
+
+    def test_secret_room_moves_normally_and_hides_a_sheep(self):
+        b = Bot()
+        w, m = b.w, b.w.man
+        w.room, m.x, m.y, m.jump = 11, 1100, 300, True
+        for _ in range(100):
+            b.do()
+        self.assertTrue(m.grounded)
+        b.goto(740)
+        b.until(lambda w: m.y < 340, lambda w: dict(jump=m.y > 600))
+        b.goto(900)
+        self.assertTrue(w.sheep)
+        self.assertFalse(m.devil)
+        b.go(lambda w: w.photo, -1)
 
     def test_charge_gives_no_height(self):
         def top(charge):
@@ -63,65 +138,40 @@ class Story(unittest.TestCase):
             return best
         self.assertEqual(top(True), top(False))
 
-    def test_secret_room_moves_normally_and_hides_a_sheep(self):
-        b = Bot()
-        w, m = b.w, b.w.man
-        w.room, m.x, m.y, m.jump = 11, 1100, 300, True
-        for _ in range(100):
-            b.do()
-        self.assertTrue(m.grounded)
-        b.goto(740)
-        b.until(lambda w: m.y < 340, lambda w: dict(jump=m.y > 600))
-        b.goto(900)
-        self.assertTrue(w.sheep and w.costume)
-        b.go(lambda w: w.photo, -1)
-
-    def test_take_off_costume_in_the_fight(self):
-        b = arena(True, True)
-        b.go(lambda w: w.room == 10, 1)
-        for _ in range(60):
-            b.do()
-        self.assertFalse(b.w.peace)
-        for _ in range(5):                  # holdt inne teller som ett trykk
-            b.do(costume=True)
-        self.assertTrue(b.w.peace)
-        self.assertFalse(b.w.man.devil)
-
-    def test_photo_then_god_drops_you_without_costume(self):
-        """Bildet uten drakt: gå tilbake til Gud og velg selv når du vil ned."""
-        b = Bot()
-        w, m = b.w, b.w.man
-        w.room, m.x, m.y, m.jump, m.crown, w.photo, w.code, w.god, w.god_wait = 5, 1120, 80, True, True, True, 5, 4, 0
-        b.go(lambda w: w.room == 6, 1, lambda w: True)
-        for _ in range(400):
-            b.do()                          # blir ikke kastet ut
-        self.assertEqual(w.room, 6)
-        b.goto(1060)
-        b.do(use=True)
-        self.assertEqual(w.room, 4)
-        b.go(lambda w: m.y > 600, 1)
-        b.go(lambda w: w.room == 9, -1)
-        b.go(lambda w: w.room == 10, 1)
-        b.do()
-        self.assertTrue(w.peace)
-
-    def test_photo_in_the_secret_room(self):
-        b = Bot()
-        w, m = b.w, b.w.man
-        w.room, m.x, m.y, m.jump, m.crown = 7, 300, 445, True, True
-        b.photo()
-        self.assertTrue(w.photo)
-        self.assertEqual(w.room, 7)
-
     def test_the_door(self):
-        for night, photo, want in ((False, False, "runaway"), (True, True, "home"), (True, False, "")):
+        for night, photo, ending, welt in ((False, False, "forgotten", False), (False, True, "forgotten", False),
+                                           (True, False, "", False), (True, True, "", True)):
             w = World(room=4, night=night, photo=photo)
             w.man.x, w.man.y, w.man.jump = 1000, 110, True
             for _ in range(60):
-                w.step(Input(right=True, jump=True))
+                w.step(Input(right=w.room == 4, jump=w.room == 4))
                 if w.ending:
                     break
-            self.assertEqual(w.ending, want)
+            self.assertEqual((w.ending, w.room >= 20), (ending, welt))
+
+    def test_die_welt(self):
+        for fate, everyone, ending in (("standard", False, "duo"), ("patricide", True, "father"), ("mercy", True, "father")):
+            with self.subTest(fate):
+                b = surface(fate)
+                w = b.w
+                b.go(lambda w: w.room >= 20, 1, lambda w: w.man.y > 100)
+                b.welt(everyone)
+                self.assertEqual(w.room, 17)
+                self.assertEqual(w.saved, TOTAL if everyone else 0)
+                b.god = True
+                b.god_fight()
+                self.assertEqual(w.ending, ending)
+
+    def test_leaving_die_welt_keeps_progress(self):
+        b = surface("standard")
+        w = b.w
+        b.go(lambda w: w.room >= 20, 1, lambda w: w.man.y > 100)
+        b.free = {}
+        w.welt.sword = True
+        b.welt_to(0)
+        self.assertEqual(w.room, 4)
+        b.go(lambda w: w.room >= 20, 1, lambda w: w.man.y > 100)
+        self.assertTrue(w.welt.sword)
 
     def test_no_way_down_at_night(self):
         w = World(room=4, night=True)

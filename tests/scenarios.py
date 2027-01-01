@@ -1,6 +1,6 @@
 """Faste scenarioer som kjøres i både originalen og den nye versjonen."""
 import random
-from pigfather.world import Input
+from pigfather.world import Input, World
 
 START = {1: (450, 600), 2: (1100, 600), 3: (60, 600), 4: (75, 450), 5: (600, 450), 6: (600, 520),
          7: (900, 650), 8: (60, 650), 9: (600, 100), 10: (50, 600), 11: (1100, 400)}
@@ -20,7 +20,7 @@ SCENARIOS.append(dict(name="stomp", room=10, x=400, y=100, jump=True, crown=True
 def keys(s):
     if "plan" in s:
         from tests.bot import Bot
-        bot = Bot()
+        bot = Bot(World(rules_2019=True))
         if s["plan"] == "part1":
             return bot.part1()
         m = bot.w.man

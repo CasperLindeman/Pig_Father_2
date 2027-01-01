@@ -76,7 +76,7 @@ class Fx:
                 for _ in range(4):
                     b(x + random.uniform(-80, 80), y + random.uniform(0, 100), BLOOD + FIRE, 60, 12, 4, size=16, life=90)
                 self.shake = 30
-            elif name in ("pickup", "solved", "heal", "free"):
+            elif name in ("pickup", "solved", "heal", "free", "wake"):
                 b(x, y, GOLD, 40, 6, 1, grav=.05, life=50)
             elif name == "torch":
                 b(world.man.x, world.man.y, FIRE, 16, 4, 2, grav=-.05)
@@ -85,6 +85,8 @@ class Fx:
             elif name == "devil":
                 b(x, y, FIRE + BLOOD, 120, 11, 2, size=12, life=70)
                 self.shake = 20
+            elif name == "swing":
+                pass
             elif name == "costume":
                 b(x, y, [(185, 15, 25), (255, 150, 255), (240, 220, 190)], 24, 5, 1, life=24)
             elif name == "bolt":

@@ -12,4 +12,4 @@ class Playthrough(unittest.TestCase):
         b.crown()
         b.slaughterhouse()
         b.finale()
-        self.assertEqual(b.w.ending, "standard")
+        self.assertEqual(b.w.ending, "satan")

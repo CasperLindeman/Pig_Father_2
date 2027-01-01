@@ -47,28 +47,40 @@ class AppTest(unittest.TestCase):
                 a.w.finished = state == "dead"
                 a.draw()
 
+    def test_draws_die_welt(self):
+        a = self.app
+        for fate in ("standard", "mercy"):
+            a.new_game()
+            a.w.fate = fate
+            a.w.enter_welt()
+            z = a.w.welt
+            for room in range(1, 10):
+                z.room, a.w.room = room, 20 + room
+                for facing in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    z.face, z.swing = facing, 5
+                    a.draw()
+            z.follow, z.trail, z.sword, z.key9 = [0, 1, 2], [(300, 300)] * 50, True, True
+            z.orbs = [[400, 400, 1, 1]]
+            for state in ("walk", "wind", "dizzy", "lost", "awake"):
+                z.boss.state = state
+                a.draw()
+
     def test_draws_every_ending(self):
         a = self.app
         a.new_game()
         for name in ENDINGS:
-            a.w.ending, a.scene = name, "ending"
-            a.draw()
-        a.w.ending = "hitman"
+            for a.w.fate in ("hitman", "standard", "patricide", "mercy") if name == "satan" else ("mercy",):
+                if name == "satan" and a.w.fate == "mercy":
+                    continue
+                a.w.ending, a.scene = name, "ending"
+                a.draw()
+        a.w.ending = "satan"
         a.key(pygame.K_RETURN)
         self.assertEqual(a.scene, "play")
-        a.w.ending, a.scene = "mercy", "ending"
+        a.w.ending, a.scene = "duo", "ending"
         a.key(pygame.K_RETURN)
         self.assertEqual(a.scene, "menu")
         a.draw()
-
-    def test_short_tap_on_costume_counts_once(self):
-        a = self.app
-        a.new_game()
-        a.w.costume = True
-        a.key(pygame.K_q)
-        for held in (True, True, False, False):
-            a.update(Input(costume=held))
-        self.assertTrue(a.w.man.devil)
 
     def test_records(self):
         records.save(100, 0)

@@ -15,7 +15,7 @@ def state(w):
 
 
 def run(s):
-    w = World(room=s["room"])
+    w = World(room=s["room"], rules_2019=True)
     m = w.man
     m.x, m.y, m.jump, m.devil, m.crown = s["x"], s["y"], s["jump"], s["devil"], s["crown"]
     if s.get("weak"):
