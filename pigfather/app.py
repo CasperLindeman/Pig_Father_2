@@ -21,7 +21,7 @@ ENDINGS = {
     "mercy": ("HJEM", ["Pappa er hjemme, og det er nok for deg.",
                        "I morgen får en annen gris glorie."]),
     "home": ("LABYRINTEN", ["Et sted bak døra går faren din rundt og leter etter deg.", "Fortsettes i del 2."]),
-    "father": ("PIG FATHER", ["Gud falt gjennom sitt eget hull, rett ned i kvernen.",
+    "father": ("PIG FATHER", ["Gud falt ned i heissjakta, rett i kvernen.",
                               "Nå er himmelen åpen for alle griser."]),
 }
 

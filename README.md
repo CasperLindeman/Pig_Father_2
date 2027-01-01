@@ -37,7 +37,7 @@ To ting avgjør møtet med Satan: om du har djeveldrakta på, og om du har funne
 
 Gud eier slakteriet, og alt kjøttet går opp til ham. Faren din oppdaget det og stilte seg i veien for slakteren,
 så Gud kalte ham Satan. Når han dør eller slipper veggen, kommer slakteren inn. Etter gjenforeningen går heisen til
-Gud: gå hjem gjennom hullet (`mercy`), eller slå til og ta ham sammen (`father`, den ekte slutten).
+Gud: ta heisen hjem (`mercy`), eller slå til og ta ham sammen (`father`, den ekte slutten).
 
 I tillegg finnes `runaway` (døra øverst i rom 4 før du har møtt Satan) og `home` (samme dør etterpå, med bildet).
 

@@ -24,6 +24,7 @@ class Renderer:
         self.img = {p.stem: pygame.image.load(p).convert_alpha() for p in IMG.iterdir()}
         self.big, self.font = pygame.font.Font(None, 100), pygame.font.Font(None, 50)
         self.small = pygame.font.Font(None, 34)
+        self.mid = pygame.font.Font(None, 78)
         self.tiny = pygame.font.Font(None, 26)
         self.canvas = pygame.Surface((W, H))
         self.classic = False
@@ -204,7 +205,7 @@ class Renderer:
             self.room10(w)
         elif r == 11:
             self.home(w)
-            self.text("Created by: Casper Lindeman", W / 2, 105 + (0 if self.classic else 6 * math.sin(self.t / 25)), self.big, (255, 225, 170), centre=True)
+            self.text("Created by: Casper Lindeman", 75, 105 + (0 if self.classic else 5 * math.sin(self.t / 25)), self.mid, (255, 225, 170))
         elif r == 17:
             self.blit("bg6", 0, 0)
             self.heaven()
@@ -213,17 +214,12 @@ class Renderer:
             self.slaughterhouse(w)
 
     def heaven(self):
-        c, rect, glow = self.canvas, pygame.draw.rect, 0 if self.classic else 6 * math.sin(self.t / 12)
+        c, rect = self.canvas, pygame.draw.rect
         # frokosten til Gud
         rect(c, (245, 245, 250), (268, 488, 92, 9))
         for i in range(3):
             pygame.draw.lines(c, (190, 50, 50), False, [(280 + 24 * i, 486), (286 + 24 * i, 478), (292 + 24 * i, 486), (298 + 24 * i, 478)], 7)
             pygame.draw.lines(c, (250, 190, 180), False, [(280 + 24 * i, 484), (286 + 24 * i, 476), (292 + 24 * i, 484), (298 + 24 * i, 476)], 2)
-        # hullet i skyene: her faller du rett ned til Satan
-        pygame.draw.polygon(c, (60, 10, 20), [(985, 600), (1010, 582), (1150, 580), (1180, 598), (1160, 622), (1010, 625)])
-        pygame.draw.polygon(c, (190, 50, 20), [(1005, 606), (1030, 596), (1140, 595), (1160, 606), (1140, 615), (1020, 616)])
-        pygame.draw.polygon(c, (190, 30, 20), [(1062, 545 + glow), (1102, 545 + glow), (1082, 572 + glow)])
-        rect(c, (190, 30, 20), (1075, 515 + glow, 14, 32))
 
     def god_fight(self, w):
         c, g, rect = self.canvas, w.boss, pygame.draw.rect
@@ -232,6 +228,7 @@ class Renderer:
             for i in range(5):
                 rect(c, (255, 205, 50) if i < g.health else (70, 60, 70), (W / 2 - 150 + i * 62, 60, 54, 16))
             self.text("GUD", W / 2, 25, self.small, WHITE, centre=True)
+        self.lift(wd.LIFT17, 600)
         self.dad(g.dad, 485 - (abs(6 * math.sin(self.t / 3)) if g.state == "end" else 0), crown=False)
         for x, age in g.bolts:
             if age < 42:
@@ -588,6 +585,12 @@ class Renderer:
         for k in w.saws:
             self.saw(k.x + 22, k.y + 22)
 
+    def lift(self, x, floor):
+        rect = pygame.draw.rect
+        rect(self.canvas, (70, 70, 78), (x, floor - 170, 95, 170))
+        rect(self.canvas, (255, 225, 140), (x + 10, floor - 160, 75, 160))
+        self.glow(x + 47, floor - 90, 130, (90, 70, 20))
+
     def saw(self, x, y):
         pts = []
         for i in range(20):
@@ -613,9 +616,7 @@ class Renderer:
         for i in range(3 if 16 in w.done else 0):       # grisene heier
             self.piglet(45 + 46 * i, 614 - abs((20 if w.butcher.state == "stuck" else 5) * math.sin(self.t / 6 + i)))
         if w.finished:                                  # heisen
-            rect(c, (70, 70, 78), (1075, 480, 95, 170))
-            rect(c, (255, 225, 140), (1085, 490, 75, 160))
-            self.glow(1122, 560, 130, (90, 70, 20))
+            self.lift(1075, 650)
             y = 440 + 6 * math.sin(self.t / 12)
             pygame.draw.polygon(c, (255, 225, 140), [(1104, y + 18), (1140, y + 18), (1122, y - 8)])
             if w.fate == "mercy":
@@ -791,10 +792,10 @@ class Renderer:
         elif r == 6 and w.god_wait == 0:
             self.sign(["E  jump down"], 150, self.small)
         elif r == 17 and w.boss.state == "sit":
-            if m.x > 962 and m.y > 500:
-                self.sign(["E  go home"], 150, self.small)
+            if m.x < wd.LIFT17 + 90 and m.y > 500:
+                self.sign(["E  take the lift home"], 150, self.small)
             elif not w.talk:
-                self.sign(["Go home through the hole, or hit him first"], 150, self.small)
+                self.sign(["Hit him, or take the lift home"], 150, self.small)
         elif r == 10 and w.kind == "patricide" and w.satan.health3 > 0 and not w.peace:
             self.sign(["Q  costume off"], 100, self.small)
         if r == 10 and w.abducted and m.can_charge:

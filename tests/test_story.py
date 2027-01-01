@@ -44,7 +44,7 @@ class Story(unittest.TestCase):
         home = copy.deepcopy(b)
         for _ in range(300):
             home.do()                       # Gud begynner ikke av seg selv
-        home.goto(1050)
+        home.goto(60)
         home.do(use=True)
         self.assertEqual(home.w.ending, "mercy")
         b.god_fight()

@@ -208,7 +208,7 @@ class Bot:
             elif m.x < 150:
                 way[0] = 1
             if g.state == "sit":
-                return dict(shoot=True)
+                return dict(shoot=True, right=m.facing < 0)
             if g.state == "foot":
                 dx = g.x - m.x - m.w / 2
                 return dict(left=dx < 0, right=dx > 0, charge=abs(dx) < 220 and (dx > 0) == (m.facing > 0))

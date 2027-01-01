@@ -131,7 +131,7 @@ class God:
     x: float = 600              # midten av foten
     y: float = -600             # undersiden av foten
     bolts: list = field(default_factory=list)   # [x, alder]
-    dad: float = 130
+    dad: float = 240
 
     def foot(self):
         return Box(self.x - 75, self.y - 110, 150, 110)
@@ -204,6 +204,7 @@ NOTES11 = [(1010, 1110, "Du, 1 år. Du, 2 år. Så ingenting."),
            (470, 640, "Alt kjøttet går OPP."),
            (330, 440, "Ettersøkt av Gud.")]
 FLOOR17 = H * 0.8
+LIFT17 = 15                     # heisen dere kom opp med
 
 ENDINGS = ("runaway", "hitman", "standard", "patricide", "mercy", "home", "father")
 P, S, G, B, L = "pig", "satan", "god", "butcher", "piglet"
@@ -413,8 +414,8 @@ class World:
                     self.say((G, "Satan er der nede. Ta ham, bror!", 100))
                 elif self.god_wait == 0:        # på besøk igjen: du bestemmer selv når du går
                     self.room, m.y = 4, H * 0.615
-        if self.room == 17 and inp.use and self.boss.state == "sit" and m.x > 962 and m.y > 500:
-            self._end("mercy")          # gå hjem og la ham være
+        if self.room == 17 and inp.use and self.boss.state == "sit" and m.x < LIFT17 + 90 and m.y > 500:
+            self._end("mercy")          # ta heisen hjem og la ham være
         if self.room == 12 and inp.use and m.y > 590:
             for room, x in DOORS.items():
                 if x - 10 < m.x < x + 90 - m.w + 10:
@@ -505,7 +506,7 @@ class World:
         elif r in DOORS and (m.x < 12 or m.x > 1150):
             self.room, m.x, m.y = 12, DOORS[r] + 26, 600
         elif r == 14 and self.finished and m.x > 1090 and self.fate == "mercy":
-            self.room, m.x, m.y, m.health, m.charge = 17, 260, 540, 5, 0
+            self.room, m.x, m.y, m.health, m.charge = 17, 160, 540, 5, 0
         elif r == 14 and self.finished and m.x > 1090:
             self.room, m.x, m.y = 1, 600, H * 0.815
             self.night = True
