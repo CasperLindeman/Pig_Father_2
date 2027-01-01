@@ -289,6 +289,7 @@ class Welt:
         if to is None:
             return
         if to == 0 and self.fresh:
+            m.x = WW - m.w - 12
             return
         if to in (0, 17):               # ut på overflaten, eller opp til Gud
             m.x = 1080

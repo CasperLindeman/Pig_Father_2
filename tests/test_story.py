@@ -167,10 +167,13 @@ class Story(unittest.TestCase):
         for _ in range(300):
             b.do(right=True, jump=b.w.man.y > 100 and b.w.room == 4)
         self.assertEqual(b.w.room, 28)
-        b.do()
-        for _ in range(60):
-            b.do(right=True)
-        self.assertEqual(b.w.room, 4)
+        for _ in range(5):
+            b.do()
+        self.assertEqual(b.w.room, 28)
+        for _ in range(10):
+            b.do(left=True)
+        self.assertEqual(b.w.room, 28)
+        b.until(lambda w: w.room == 4, lambda w: dict(right=True), 60)
 
     def test_leaving_die_welt_keeps_progress(self):
         b = surface("standard")
@@ -178,6 +181,7 @@ class Story(unittest.TestCase):
         b.go(lambda w: w.room >= 20, 1, lambda w: w.man.y > 100)
         b.free = {}
         w.welt.sword = True
+        b.do()                              # slipp D, ellers blir du værende
         b.welt_to(0)
         self.assertEqual(w.room, 4)
         b.go(lambda w: w.room >= 20, 1, lambda w: w.man.y > 100)
