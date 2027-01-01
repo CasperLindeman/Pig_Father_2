@@ -392,7 +392,7 @@ class World:
             self.welt = Welt()
             self.say((P, "Hallo? Er dere ... griser?", 130))
         self.welt.me.x, self.welt.me.y = 1080, 382
-        self.welt.trail = []
+        self.welt.trail, self.welt.fresh = [], True
         self.room = 20 + self.welt.room
 
     def leave_welt(self, to):

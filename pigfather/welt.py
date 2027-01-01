@@ -99,6 +99,7 @@ class Welt:
     orbs: list = field(default_factory=list)
     age: int = 0
     moving: bool = False
+    fresh: bool = True          # kom nettopp inn: slipp D før du kan gå ut igjen
 
     @property
     def saved(self):
@@ -145,6 +146,7 @@ class Welt:
             man.hit = man.cooldown > 0
         dx, dy = inp.right - inp.left, inp.down - inp.jump
         self.moving = bool(dx or dy)
+        self.fresh = self.fresh and inp.right
         if dx or dy:
             self.face = (dx, 0) if dx else (0, dy)
             k = SPEED if not (dx and dy) else SPEED * .75
@@ -285,6 +287,8 @@ class Welt:
             return
         to = EXITS[self.room].get(way)
         if to is None:
+            return
+        if to == 0 and self.fresh:
             return
         if to in (0, 17):               # ut på overflaten, eller opp til Gud
             m.x = 1080

@@ -162,6 +162,16 @@ class Story(unittest.TestCase):
                 b.god_fight()
                 self.assertEqual(w.ending, ending)
 
+    def test_holding_right_does_not_throw_you_out_again(self):
+        b = surface("standard")
+        for _ in range(300):
+            b.do(right=True, jump=b.w.man.y > 100 and b.w.room == 4)
+        self.assertEqual(b.w.room, 28)
+        b.do()
+        for _ in range(60):
+            b.do(right=True)
+        self.assertEqual(b.w.room, 4)
+
     def test_leaving_die_welt_keeps_progress(self):
         b = surface("standard")
         w = b.w
